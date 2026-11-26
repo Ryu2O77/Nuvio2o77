@@ -7,6 +7,12 @@ private const val OpenGlRenderer = "OPENGL"
 private const val RenderApiEnvironmentVariable = "SKIKO_RENDER_API"
 private const val RenderApiSystemProperty = "skiko.renderApi"
 
+// El renderer Direct3D de Skiko puede caer con EXCEPTION_ACCESS_VIOLATION dentro de
+// Direct3DRenderer.swap en algunos drivers NVIDIA (resets nvlddmkm/dxgi). OpenGL evita
+// ese camino, asi que las instalaciones nuevas de Windows arrancan con el por defecto.
+// El ajuste sigue disponible en Avanzado para volver a Direct3D.
+private const val DefaultOpenGlRendererEnabled = true
+
 internal actual object DesktopRendererSettings {
     private const val openGlEnabledKey = "open_gl_enabled"
     private val store by lazy { DesktopStorage.store("nuvio_desktop_renderer") }
@@ -36,7 +42,8 @@ internal actual object DesktopRendererSettings {
     }
 
     fun applyBeforeCompose() {
-        val storedOpenGlEnabled = runCatching(::loadStoredPreference).getOrDefault(false)
+        val storedOpenGlEnabled = runCatching(::loadStoredPreference)
+            .getOrDefault(DefaultOpenGlRendererEnabled)
         if (!shouldApplyStoredOpenGlRenderer(
                 osName = System.getProperty("os.name").orEmpty(),
                 osArchitecture = System.getProperty("os.arch").orEmpty(),
@@ -56,7 +63,7 @@ internal actual object DesktopRendererSettings {
     }
 
     private fun loadStoredPreference(): Boolean =
-        store.getBoolean(openGlEnabledKey) ?: false
+        store.getBoolean(openGlEnabledKey) ?: DefaultOpenGlRendererEnabled
 
     private fun externalRendererOverride(): String? =
         System.getenv(RenderApiEnvironmentVariable) ?: System.getProperty(RenderApiSystemProperty)

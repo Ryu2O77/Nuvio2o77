@@ -33,10 +33,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeout
 import kotlin.math.absoluteValue
 import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 object HomeRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -130,15 +136,54 @@ object HomeRepository {
             val fetches = prioritizedRequests.map { request ->
                 launch {
                     slots.withPermit {
-                        finished.send(request to runCatching { request.toRow(forceRefresh = force) })
+                        finished.send(
+                            request to runCatching {
+                                withTimeout(HOME_CATALOG_ROW_TIMEOUT_MS) {
+                                    request.toRow(forceRefresh = force)
+                                }
+                            },
+                        )
                     }
                 }
             }
             var firstRowsPublished = false
             var finishedSincePublish = 0
+            // If one of the first rows is served by an addon that hangs, the home used to stay
+            // empty until its 60 s HTTP timeout elapsed. After this deadline the rows already
+            // loaded are shown and the rest keep filling in.
+            val firstPaintDeadline =
+                TimeSource.Monotonic.markNow() + HOME_CATALOG_FIRST_PAINT_TIMEOUT
 
             repeat(prioritizedRequests.size) {
-                val (request, result) = finished.receive()
+                val received = if (!firstRowsPublished) {
+                    select<Pair<HomeCatalogDefinition, Result<LoadedHomeRow>>?> {
+                        finished.onReceive { it }
+                        onTimeout(
+                            (firstPaintDeadline - TimeSource.Monotonic.markNow())
+                                .coerceAtLeast(Duration.ZERO)
+                                .inWholeMilliseconds
+                                .coerceAtLeast(0L),
+                        ) { null }
+                    }
+                } else {
+                    finished.receive()
+                }
+                if (received == null) {
+                    if (activeRequestKey != requestKey) {
+                        fetches.forEach(Job::cancel)
+                        return@launch
+                    }
+                    cachedSections = loadedSections.toMap()
+                    publishCurrentState(
+                        isLoading = true,
+                        requestKey = requestKey,
+                        heroSourcesResolved = false,
+                    )
+                    firstRowsPublished = true
+                    finishedSincePublish = 0
+                    return@repeat
+                }
+                val (request, result) = received
                 if (activeRequestKey != requestKey) {
                     fetches.forEach(Job::cancel)
                     return@launch
@@ -430,7 +475,9 @@ object HomeRepository {
                     val loadedItemCount = cachedSections[definition.cacheKey]?.items?.size
                         ?: return@async null
                     runCatching {
-                        definition.fetchDesktopRowRest(continuation, loadedItemCount, forceRefresh)
+                        withTimeout(HOME_CATALOG_ROW_TIMEOUT_MS) {
+                            definition.fetchDesktopRowRest(continuation, loadedItemCount, forceRefresh)
+                        }
                     }.getOrNull()?.let { page -> Triple(definition.cacheKey, continuation, page) }
                 }
             }.awaitAll().filterNotNull()
@@ -646,6 +693,12 @@ private const val HOME_COLLECTION_HERO_SOURCE_ITEM_LIMIT = 8
 private const val HOME_CATALOG_FETCH_BATCH_SIZE = 4
 private const val HOME_CATALOG_PREVIEW_FETCH_LIMIT = 18
 private const val HOME_CATALOG_PUBLISH_INTERVAL = 2
+
+/** Ninguna fila del home puede acaparar un slot indefinidamente si su addon no responde. */
+private const val HOME_CATALOG_ROW_TIMEOUT_MS = 20_000L
+
+/** Tiempo maximo que el home espera a las primeras filas antes de pintar las que ya llegaron. */
+private val HOME_CATALOG_FIRST_PAINT_TIMEOUT = 7_000L.milliseconds
 
 private fun prioritizeDefinitions(
     definitions: List<HomeCatalogDefinition>,
