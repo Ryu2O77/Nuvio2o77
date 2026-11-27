@@ -74,6 +74,7 @@ fun NextEpisodeCard(
     autoPlayCountdownSec: Int?,
     blurred: Boolean,
     showThumbnail: Boolean = true,
+    showTitle: Boolean = true,
     onPlayNext: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -190,20 +191,22 @@ fun NextEpisodeCard(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(
-                        Res.string.compose_player_episode_title_format,
-                        nextEpisode.season,
-                        nextEpisode.episode,
-                        nextEpisode.title,
-                    ),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                if (showTitle) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(
+                            Res.string.compose_player_episode_title_format,
+                            nextEpisode.season,
+                            nextEpisode.episode,
+                            nextEpisode.title,
+                        ),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
                 val autoPlayStatus = when {
                     !isPlayable && !nextEpisode.unairedMessage.isNullOrBlank() -> nextEpisode.unairedMessage
                     isAutoPlaySearching -> stringResource(Res.string.player_next_episode_finding_source)

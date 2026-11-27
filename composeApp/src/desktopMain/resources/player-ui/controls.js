@@ -339,6 +339,7 @@ let state = {
   nextEpisodeThumbnail: "",
   nextEpisodeThumbnailBlurred: false,
   nextEpisodeThumbnailHidden: false,
+  nextEpisodeTitleHidden: false,
   nextEpisodeStatus: "",
   nextEpisodeActionLabel: "Play",
   nextEpisodePlayable: false,
@@ -2637,6 +2638,7 @@ const renderNativePlaybackPrompts = () => {
   nextEpisodeCard.classList.toggle("has-thumb", Boolean(nextThumbUrl));
   nextEpisodeCard.classList.toggle("blur-thumb", blurNextThumb);
   nextEpisodeCard.classList.toggle("hide-thumb", Boolean(state.nextEpisodeThumbnailHidden));
+  nextEpisodeCard.classList.toggle("hide-title", Boolean(state.nextEpisodeTitleHidden));
 };
 
 const isOpeningOverlayActive = () =>

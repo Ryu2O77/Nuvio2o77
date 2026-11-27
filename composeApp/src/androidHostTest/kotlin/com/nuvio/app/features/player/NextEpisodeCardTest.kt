@@ -140,6 +140,14 @@ class NextEpisodeCardTest {
         assertDismissed()
     }
 
+    @Test
+    fun hidingTheTitleKeepsTheHeaderAndPlayAction() {
+        showCard(showTitle = false)
+        compose.onNodeWithText("S1 E2", substring = true).assertDoesNotExist()
+        card().assertIsDisplayed()
+        compose.onNodeWithText("Play").assertIsDisplayed()
+    }
+
     private fun card() = compose.onNodeWithText("Next Episode")
 
     private fun assertDismissed() {
@@ -151,7 +159,7 @@ class NextEpisodeCardTest {
         }
     }
 
-    private fun showCard(hasAired: Boolean = true) {
+    private fun showCard(hasAired: Boolean = true, showTitle: Boolean = true) {
         compose.setContent {
             NuvioTheme {
                 val unlocked = rememberUpdatedState(false)
@@ -195,6 +203,7 @@ class NextEpisodeCardTest {
                         autoPlaySourceName = "Source",
                         autoPlayCountdownSec = countdown.value,
                         blurred = false,
+                        showTitle = showTitle,
                         onPlayNext = { plays++ },
                         onDismiss = { dismissals++; visible.value = false },
                     )

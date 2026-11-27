@@ -762,6 +762,10 @@ button:disabled {
   padding-left: 0;
 }
 
+.next-episode-card.hide-title .next-episode-title {
+  display: none;
+}
+
 .next-episode-card:is(.blur-thumb) .next-episode-thumb img {
   filter: blur(15px);
   transform: scale(1.15);

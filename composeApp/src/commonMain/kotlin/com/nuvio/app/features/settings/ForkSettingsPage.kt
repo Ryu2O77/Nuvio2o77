@@ -176,6 +176,14 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
+                    title = "Ocultar título del popup",
+                    description = "El aviso de siguiente episodio oculta el nombre del episodio y deja la cabecera y el botón de reproducir.",
+                    checked = forkSettings.nextEpisodeTitleHidden,
+                    isTablet = isTablet,
+                    onCheckedChange = ForkSettingsRepository::setNextEpisodeTitleHidden,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
                     title = "Cachear también el video",
                     description = "Descarga el video del próximo episodio en segundo plano. Se pausa sola si la reproducción actual necesita ancho de banda. Puede ocupar varios GB.",
                     checked = forkSettings.nextEpisodeVideoPrefetchEnabled,

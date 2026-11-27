@@ -538,6 +538,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         nextEpisodeThumbnail = nextEpisodeForControls?.thumbnail.orEmpty(),
         nextEpisodeThumbnailBlurred = metaScreenSettingsUiState.blurUnwatchedEpisodes && nextEpisodeInfo?.isWatched == false,
         nextEpisodeThumbnailHidden = forkSettings.nextEpisodeThumbnailHidden,
+        nextEpisodeTitleHidden = forkSettings.nextEpisodeTitleHidden,
         nextEpisodeStatus = nextEpisodeStatus,
         nextEpisodeActionLabel = if (nextEpisodeForControls?.hasAired == true) {
             stringResource(Res.string.detail_btn_play)
@@ -2073,6 +2074,7 @@ private fun BoxScope.RenderPlaybackOverlays(
             nextEpisodeAutoPlayCountdown = nextEpisodeAutoPlayCountdown,
             blurUnwatchedEpisodes = metaScreenSettingsUiState.blurUnwatchedEpisodes,
             showNextEpisodeThumbnail = !forkSettings.nextEpisodeThumbnailHidden,
+            showNextEpisodeTitle = !forkSettings.nextEpisodeTitleHidden,
             onPlayNextEpisode = {
                 if (!partyBlocksControl()) playNextEpisode()
             },

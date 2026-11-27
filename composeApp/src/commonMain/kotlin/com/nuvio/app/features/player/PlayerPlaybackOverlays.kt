@@ -58,6 +58,7 @@ internal fun BoxScope.PlayerPlaybackOverlays(
     nextEpisodeAutoPlayCountdown: Int?,
     blurUnwatchedEpisodes: Boolean,
     showNextEpisodeThumbnail: Boolean = true,
+    showNextEpisodeTitle: Boolean = true,
     onPlayNextEpisode: () -> Unit,
     onDismissNextEpisode: () -> Unit,
     errorMessage: String?,
@@ -139,6 +140,7 @@ internal fun BoxScope.PlayerPlaybackOverlays(
             autoPlayCountdownSec = nextEpisodeAutoPlayCountdown,
             blurred = blurUnwatchedEpisodes && nextEpisodeInfo?.isWatched == false,
             showThumbnail = showNextEpisodeThumbnail,
+            showTitle = showNextEpisodeTitle,
             onPlayNext = onPlayNextEpisode,
             onDismiss = onDismissNextEpisode,
             modifier = Modifier

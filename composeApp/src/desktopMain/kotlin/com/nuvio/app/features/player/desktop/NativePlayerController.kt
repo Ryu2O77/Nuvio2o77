@@ -1831,6 +1831,8 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         append(',')
         appendJsonField("nextEpisodeThumbnailHidden", nextEpisodeThumbnailHidden)
         append(',')
+        appendJsonField("nextEpisodeTitleHidden", nextEpisodeTitleHidden)
+        append(',')
         appendJsonField("nextEpisodeStatus", nextEpisodeStatus)
         append(',')
         appendJsonField("nextEpisodeActionLabel", nextEpisodeActionLabel)

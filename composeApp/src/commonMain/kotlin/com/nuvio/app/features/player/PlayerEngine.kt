@@ -269,6 +269,7 @@ data class PlayerControlsState(
     val nextEpisodeThumbnail: String = "",
     val nextEpisodeThumbnailBlurred: Boolean = false,
     val nextEpisodeThumbnailHidden: Boolean = false,
+    val nextEpisodeTitleHidden: Boolean = false,
     val nextEpisodeStatus: String = "",
     val nextEpisodeActionLabel: String = "Play",
     val nextEpisodePlayable: Boolean = false,
