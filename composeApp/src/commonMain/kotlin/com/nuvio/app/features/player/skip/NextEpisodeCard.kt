@@ -145,7 +145,10 @@ fun NextEpisodeCard(
                     if (visible) dismiss { currentOnDismiss(); true }
                 }
                 .clickable(enabled = visible) { if (isPlayable) onPlayNext() }
-                .padding(horizontal = 9.dp, vertical = 8.dp),
+                .padding(
+                    horizontal = if (!showThumbnail && !showTitle) 12.dp else 9.dp,
+                    vertical = if (!showThumbnail && !showTitle) 6.dp else 8.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showThumbnail) {
@@ -182,7 +185,11 @@ fun NextEpisodeCard(
 
             // Info
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = if (!showThumbnail && !showTitle) {
+                    Modifier
+                } else {
+                    Modifier.weight(1f)
+                },
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(

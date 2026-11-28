@@ -766,6 +766,25 @@ button:disabled {
   display: none;
 }
 
+/* With no thumbnail and no title only the header and the play pill remain:
+   shrink the card instead of leaving the wide, mostly empty layout. */
+.next-episode-card.hide-thumb.hide-title {
+  width: auto;
+  max-width: calc(100vw - (var(--hp) * 2));
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 999px;
+}
+
+.next-episode-card.hide-thumb.hide-title .next-episode-copy {
+  flex: 0 0 auto;
+  padding-left: 0;
+}
+
+.next-episode-card.hide-thumb.hide-title .next-episode-action {
+  margin-left: 0;
+}
+
 .next-episode-card:is(.blur-thumb) .next-episode-thumb img {
   filter: blur(15px);
   transform: scale(1.15);
