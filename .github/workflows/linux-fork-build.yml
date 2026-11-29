@@ -1,0 +1,146 @@
+name: Linux Fork Build
+
+# Build independiente para Linux x86_64. No modifica ni depende del workflow de
+# Windows: solo produce un AppImage a partir de la rama donde se lance.
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Crear una GitHub Release con el AppImage"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-fork-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  appimage:
+    name: Linux x86_64 - AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Install Linux build dependencies
+        run: bash ./scripts/linux/install-desktop-build-dependencies.sh
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Write local.properties
+        shell: bash
+        env:
+          NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
+          NUVIO_SUPABASE_FALLBACK_URL: ${{ secrets.NUVIO_SUPABASE_FALLBACK_URL }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          : > local.properties
+          add_property() {
+            local key="$1"
+            local value="${2:-}"
+            if [[ -n "${value}" ]]; then
+              printf '%s=%s\n' "${key}" "${value}" >> local.properties
+            fi
+          }
+          add_property NUVIO_SUPABASE_URL "${NUVIO_SUPABASE_URL:-}"
+          add_property NUVIO_SUPABASE_ANON_KEY "${NUVIO_SUPABASE_ANON_KEY:-}"
+          add_property NUVIO_SUPABASE_FALLBACK_URL "${NUVIO_SUPABASE_FALLBACK_URL:-}"
+          add_property TMDB_API_KEY "${TMDB_API_KEY:-}"
+          add_property TRAKT_CLIENT_ID "${TRAKT_CLIENT_ID:-}"
+          add_property TRAKT_CLIENT_SECRET "${TRAKT_CLIENT_SECRET:-}"
+          add_property MDBLIST_CLIENT_ID "${MDBLIST_CLIENT_ID:-}"
+          echo "local.properties keys: $(cut -d= -f1 local.properties | paste -sd ', ' -)"
+
+      - name: Download appimagetool
+        shell: bash
+        env:
+          APPIMAGE_TOOL_VERSION: 1.9.1
+          APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+        run: |
+          set -euo pipefail
+          tool_path="${RUNNER_TEMP}/appimagetool-x86_64.AppImage"
+          curl -fsSL -o "${tool_path}" \
+            "https://github.com/AppImage/appimagetool/releases/download/${APPIMAGE_TOOL_VERSION}/appimagetool-x86_64.AppImage"
+          actual_sha256="$(sha256sum "${tool_path}" | awk '{print $1}')"
+          if [[ "${actual_sha256}" != "${APPIMAGETOOL_SHA256}" ]]; then
+            echo "appimagetool checksum mismatch." >&2
+            echo "Expected: ${APPIMAGETOOL_SHA256}" >&2
+            echo "Actual:   ${actual_sha256}" >&2
+            exit 1
+          fi
+          chmod +x "${tool_path}"
+
+      - name: Build AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew \
+            :composeApp:packageReleaseAppImage \
+            -Pcompose.desktop.packaging.checkJdkVendor=false \
+            -Pnuvio.appimagetool.path="${RUNNER_TEMP}/appimagetool-x86_64.AppImage" \
+            -Pnuvio.appimage.websiteUrl="https://github.com/${GITHUB_REPOSITORY}" \
+            --no-configuration-cache \
+            --no-daemon \
+            --stacktrace
+
+          appimage_dir="${GITHUB_WORKSPACE}/composeApp/build/compose/release-appimages"
+          mapfile -t appimages < <(find "${appimage_dir}" -maxdepth 1 -type f -name '*.AppImage' | sort)
+          if [[ "${#appimages[@]}" -ne 1 ]]; then
+            echo "Expected exactly one AppImage in ${appimage_dir}, found ${#appimages[@]}." >&2
+            ls -la "${appimage_dir}" >&2 || true
+            exit 1
+          fi
+          cp "${appimages[0]}" ./Nuvio-Linux-x86_64.AppImage
+          chmod +x ./Nuvio-Linux-x86_64.AppImage
+          sha256sum ./Nuvio-Linux-x86_64.AppImage > ./Nuvio-Linux-x86_64.AppImage.sha256
+          ls -lh ./Nuvio-Linux-x86_64.AppImage
+
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuvio-linux-fork-appimage
+          path: |
+            Nuvio-Linux-x86_64.AppImage
+            Nuvio-Linux-x86_64.AppImage.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: inputs.publish_release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(grep -E '^VERSION_NAME=' composeApp/Configuration/DesktopVersion.properties | cut -d= -f2)"
+          tag="linux-v${version}"
+          if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists; uploading the asset to it."
+            gh release upload "${tag}" ./Nuvio-Linux-x86_64.AppImage ./Nuvio-Linux-x86_64.AppImage.sha256 \
+              --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${tag}" \
+              ./Nuvio-Linux-x86_64.AppImage \
+              ./Nuvio-Linux-x86_64.AppImage.sha256 \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "Linux ${version}" \
+              --notes "AppImage independiente para Linux x86_64, generado desde ${GITHUB_REF_NAME} (${GITHUB_SHA})."
+          fi
