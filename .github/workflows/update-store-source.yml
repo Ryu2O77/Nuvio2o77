@@ -1,9 +1,9 @@
 name: Update Sideload Source
 
+# Fork: solo manual o por llamada. En este fork las releases son de escritorio
+# (MSI/AppImage), no publican IPA, así que el disparo automático por release
+# siempre fallaba ("Expected exactly one published IPA, found 0").
 on:
-  release:
-    types:
-      - published
   workflow_dispatch:
     inputs:
       tag:
