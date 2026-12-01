@@ -21,6 +21,10 @@ internal object NativePlayerBridge {
         "concrt140.dll",
         "WebView2Loader.dll",
     )
+    // Declared before loadFailure so the value recorded while loading is not reset by a later initializer.
+    @Volatile
+    var nativeLibraryDirectory: File? = null
+        private set
     private val preloadStarted = AtomicBoolean(false)
 
     private val log = Logger.withTag("NativePlayerBridge")
@@ -227,6 +231,7 @@ internal object NativePlayerBridge {
             loadNativeRuntimeDependencies(platform, packagedLibrary.parentFile)
             println("[NuvioNative] cargando player_bridge desde: " + packagedLibrary.absolutePath)
             System.load(packagedLibrary.absolutePath)
+            nativeLibraryDirectory = packagedLibrary.parentFile
             return
         }
         findLocalBuildLibrary(platformDir, libraryName)?.let { localLibrary ->
@@ -234,6 +239,7 @@ internal object NativePlayerBridge {
             loadNativeRuntimeDependencies(platform, localLibrary.parentFile)
             println("[NuvioNative] cargando player_bridge desde: " + localLibrary.absolutePath)
             System.load(localLibrary.absolutePath)
+            nativeLibraryDirectory = localLibrary.parentFile
             return
         }
 
@@ -247,6 +253,7 @@ internal object NativePlayerBridge {
         loadNativeRuntimeDependencies(platform, directory)
         println("[NuvioNative] cargando player_bridge desde: " + directory.resolve(libraryName).absolutePath)
         System.load(directory.resolve(libraryName).absolutePath)
+        nativeLibraryDirectory = directory
     }
 
     private fun findPackagedApplicationLibrary(platformDir: String, libraryName: String): File? {
