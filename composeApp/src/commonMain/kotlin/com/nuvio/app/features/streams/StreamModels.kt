@@ -161,6 +161,19 @@ data class StreamItem(
         get() = serverTarget != null && playableDirectUrl == null
 }
 
+private val streamSearchWhitespace = Regex("\\s+")
+
+/**
+ * True when every whitespace-separated token in [query] appears in the stream's
+ * filename, title, description or parsed metadata (case-insensitive).
+ */
+internal fun StreamItem.matchesStreamSearch(query: String): Boolean {
+    val tokens = query.trim().split(streamSearchWhitespace).filter { it.isNotBlank() }
+    if (tokens.isEmpty()) return true
+    val candidates = StreamBadgeMatcher.badgeMatchCandidates(this)
+    return tokens.all { token -> candidates.any { it.contains(token, ignoreCase = true) } }
+}
+
 @Serializable
 data class StreamBadge(
     val name: String,

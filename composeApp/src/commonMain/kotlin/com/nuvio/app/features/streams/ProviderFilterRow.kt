@@ -64,6 +64,7 @@ internal fun ProviderFilterRow(
     refreshChip: @Composable (Boolean, () -> Unit) -> Unit = { isLoading, onClick ->
         RefreshChip(isLoading = isLoading, onClick = onClick)
     },
+    trailingContent: (@Composable () -> Unit)? = null,
     filterChip: @Composable (AddonStreamGroup?, Boolean, () -> Unit) -> Unit = { group, isSelected, onClick ->
         FilterChip(
             label = group?.addonName ?: stringResource(Res.string.collections_tab_all),
@@ -96,6 +97,7 @@ internal fun ProviderFilterRow(
         addonGroups.forEach { group ->
             filterChip(group, selectedFilter == group.addonId) { onFilterSelected(group.addonId) }
         }
+        trailingContent?.invoke()
     }
 }
 

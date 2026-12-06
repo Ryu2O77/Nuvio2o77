@@ -308,6 +308,42 @@ class StreamModelsTest {
     }
 
     // -----------------------------------------------------------------------
+    // matchesStreamSearch
+    // -----------------------------------------------------------------------
+
+    @Test
+    fun `blank search query matches every stream`() {
+        val stream = stream(name = "Movie")
+        assertTrue(stream.matchesStreamSearch(""))
+        assertTrue(stream.matchesStreamSearch("   "))
+    }
+
+    @Test
+    fun `search matches the filename case-insensitively`() {
+        val stream = stream(filename = "The.Show.S01E02.1080p.WEB-DL.mkv")
+        assertTrue(stream.matchesStreamSearch("s01e02"))
+        assertTrue(stream.matchesStreamSearch("WEB-dl"))
+    }
+
+    @Test
+    fun `search requires every token to match`() {
+        val stream = stream(filename = "The.Show.S01E02.1080p.WEB-DL.mkv")
+        assertTrue(stream.matchesStreamSearch("show 1080p"))
+        assertFalse(stream.matchesStreamSearch("show 2160p"))
+    }
+
+    @Test
+    fun `search also looks at the title and description`() {
+        val stream = stream(
+            title = "Blade Runner 2049",
+            description = "Remux • Atmos",
+        )
+        assertTrue(stream.matchesStreamSearch("blade runner"))
+        assertTrue(stream.matchesStreamSearch("atmos"))
+        assertFalse(stream.matchesStreamSearch("dune"))
+    }
+
+    // -----------------------------------------------------------------------
     // Helper
     // -----------------------------------------------------------------------
 
@@ -316,12 +352,20 @@ class StreamModelsTest {
         infoHash: String? = null,
         fileIdx: Int? = null,
         externalUrl: String? = null,
+        name: String? = null,
+        title: String? = null,
+        description: String? = null,
+        filename: String? = null,
     ): StreamItem = StreamItem(
+        name = name,
+        title = title,
+        description = description,
         url = url,
         infoHash = infoHash,
         fileIdx = fileIdx,
         externalUrl = externalUrl,
         addonName = "TestAddon",
         addonId = "test.addon",
+        behaviorHints = StreamBehaviorHints(filename = filename),
     )
 }

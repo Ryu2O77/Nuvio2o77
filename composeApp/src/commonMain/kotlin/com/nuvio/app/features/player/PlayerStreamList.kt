@@ -32,9 +32,11 @@ import com.nuvio.app.features.streams.StreamCardSkeleton
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.streams.isSelectableForPlayback
+import com.nuvio.app.features.streams.matchesStreamSearch
 import com.nuvio.app.features.streams.rememberStreamSizeLabelFormat
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_player_no_streams_found
+import nuvio.composeapp.generated.resources.streams_filter_no_matches
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -50,6 +52,7 @@ internal fun PlayerStreamList(
     ),
     currentStream: PlayerCurrentStream? = null,
     currentLabel: String? = null,
+    searchQuery: String = "",
 ) {
     val debridSettings by remember {
         DebridSettingsRepository.ensureLoaded()
@@ -59,7 +62,14 @@ internal fun PlayerStreamList(
         StreamBadgeSettingsRepository.ensureLoaded()
         StreamBadgeSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
-    val streams = streamsUiState.allStreams
+    val streams = remember(
+        streamsUiState.groups,
+        streamsUiState.selectedFilter,
+        searchQuery,
+    ) {
+        val base = streamsUiState.allStreams
+        if (searchQuery.isBlank()) base else base.filter { it.matchesStreamSearch(searchQuery) }
+    }
     val visibleGroups = streamsUiState.filteredGroups
     val listState = rememberLazyListState()
     var userScrolledList by remember { mutableStateOf(false) }
@@ -92,6 +102,11 @@ internal fun PlayerStreamList(
 
         streams.isEmpty() -> {
             val error = visibleGroups.firstOrNull { it.error != null }?.error
+            val emptyLabel = when {
+                error != null -> error
+                searchQuery.isNotBlank() -> stringResource(Res.string.streams_filter_no_matches)
+                else -> stringResource(Res.string.compose_player_no_streams_found)
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -99,7 +114,7 @@ internal fun PlayerStreamList(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    text = error ?: stringResource(Res.string.compose_player_no_streams_found),
+                    text = emptyLabel,
                     color = Color.White.copy(alpha = if (error == null) 0.7f else 0.85f),
                     style = MaterialTheme.typography.bodyLarge,
                 )

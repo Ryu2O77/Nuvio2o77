@@ -1677,6 +1677,9 @@
     <string name="streams_checking_more_addons">Comprobando más addons…</string>
     <string name="streams_copy_link">Copiar enlace del stream</string>
     <string name="streams_download_file">Descargar archivo</string>
+    <string name="streams_filter">Filtrar</string>
+    <string name="streams_filter_hint">Buscar por nombre de archivo</string>
+    <string name="streams_filter_no_matches">Ningún stream coincide con la búsqueda</string>
     <string name="streams_open_external_player">Abrir en reproductor externo</string>
     <string name="streams_open_internal_player">Abrir en reproductor interno</string>
     <string name="streams_empty_load_failed_message">Los addons de streams instalados no devolvieron una respuesta válida.</string>

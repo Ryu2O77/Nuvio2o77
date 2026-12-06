@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +60,7 @@ import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.streams.rememberRefreshRotation
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.collections_tab_all
+import nuvio.composeapp.generated.resources.streams_filter
 import nuvio.composeapp.generated.resources.streams_refresh
 import org.jetbrains.compose.resources.stringResource
 
@@ -204,6 +206,8 @@ internal fun PlayerProviderFilterRow(
     streamsUiState: StreamsUiState,
     onFilterSelected: (String?) -> Unit,
     onRefresh: (() -> Unit)? = null,
+    searchActive: Boolean = false,
+    onSearchClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     ProviderFilterRow(
@@ -224,6 +228,16 @@ internal fun PlayerProviderFilterRow(
                 icon = Icons.Rounded.Refresh,
                 iconModifier = Modifier.graphicsLayer { rotationZ = rotation.value },
             )
+        },
+        trailingContent = onSearchClick?.let { onClick ->
+            {
+                AddonFilterChip(
+                    label = stringResource(Res.string.streams_filter),
+                    isSelected = searchActive,
+                    onClick = onClick,
+                    icon = Icons.Rounded.Search,
+                )
+            }
         },
     ) { group, isSelected, onClick ->
         AddonFilterChip(
