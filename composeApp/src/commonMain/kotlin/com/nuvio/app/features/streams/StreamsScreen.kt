@@ -780,9 +780,20 @@ internal fun StreamList(
     resumeProgressFraction: Float?,
     seasonNumber: Int? = null,
     episodeNumber: Int? = null,
+    searchQuery: String = "",
     modifier: Modifier = Modifier,
 ) {
-    val filteredGroups = uiState.filteredGroups
+    val isSearching = searchQuery.isNotBlank()
+    val filteredGroups = remember(uiState.filteredGroups, searchQuery) {
+        if (!isSearching) {
+            uiState.filteredGroups
+        } else {
+            uiState.filteredGroups.mapNotNull { group ->
+                val matchingStreams = group.streams.filter { it.matchesStreamSearch(searchQuery) }
+                if (matchingStreams.isEmpty()) null else group.copy(streams = matchingStreams)
+            }
+        }
+    }
     val hasGroups = filteredGroups.isNotEmpty()
     val hasAnyStreams = filteredGroups.any { it.streams.isNotEmpty() }
     val anyLoading = filteredGroups.any { it.isLoading }
@@ -854,7 +865,7 @@ internal fun StreamList(
                 }
             }
             when {
-                hasGroups && anyLoading && !hasAnyStreams -> {
+                !isSearching && hasGroups && anyLoading && !hasAnyStreams -> {
                     item(
                         key = "streams_loading",
                         contentType = STREAM_CONTENT_TYPE_LOADING,
@@ -863,12 +874,21 @@ internal fun StreamList(
                     }
                 }
 
-                !hasAnyStreams && !uiState.isAnyLoading -> {
-                    item(
-                        key = "streams_empty",
-                        contentType = STREAM_CONTENT_TYPE_EMPTY,
-                    ) {
-                        EmptyStateBlock(reason = uiState.emptyStateReason)
+                !hasAnyStreams && (isSearching || !uiState.isAnyLoading) -> {
+                    if (isSearching) {
+                        item(
+                            key = "streams_search_empty",
+                            contentType = STREAM_CONTENT_TYPE_EMPTY,
+                        ) {
+                            SearchEmptyStateBlock()
+                        }
+                    } else {
+                        item(
+                            key = "streams_empty",
+                            contentType = STREAM_CONTENT_TYPE_EMPTY,
+                        ) {
+                            EmptyStateBlock(reason = uiState.emptyStateReason)
+                        }
                     }
                 }
 
@@ -895,7 +915,7 @@ internal fun StreamList(
                             resumeProgressFraction = resumeProgressFraction,
                         )
                     }
-                    if (anyLoading) {
+                    if (anyLoading || (isSearching && uiState.isAnyLoading)) {
                         item(
                             key = "streams_footer_loading",
                             contentType = STREAM_CONTENT_TYPE_FOOTER_LOADING,
@@ -1520,6 +1540,36 @@ private fun LoadingStateBlock(
         repeat(4) {
             StreamCardSkeleton()
         }
+    }
+}
+
+@Composable
+private fun SearchEmptyStateBlock(
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.SearchOff,
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(Res.string.streams_filter_no_matches),
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

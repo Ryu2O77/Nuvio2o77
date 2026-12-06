@@ -1,8 +1,13 @@
 package com.nuvio.app.features.streams
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -117,6 +125,9 @@ internal fun TabletStreamsLayout(
         )
         return
     }
+
+    var searchVisible by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val hazeState = rememberHazeState()
     val opacity = com.nuvio.app.core.ui.NuvioTokens.Opacity
@@ -277,7 +288,33 @@ internal fun TabletStreamsLayout(
                         selectedFilter = uiState.selectedFilter,
                         onFilterSelected = { addonId -> StreamsRepository.selectFilter(addonId) },
                         onRefresh = onRefresh,
+                        actionContent = {
+                            FilterChip(
+                                label = stringResource(Res.string.streams_filter),
+                                icon = Icons.Rounded.Search,
+                                contentDescription = stringResource(Res.string.streams_filter),
+                                isSelected = searchVisible,
+                                onClick = {
+                                    searchVisible = !searchVisible
+                                    if (!searchVisible) searchQuery = ""
+                                },
+                            )
+                        },
                     )
+
+                    AnimatedVisibility(
+                        visible = searchVisible,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        Column {
+                            Spacer(Modifier.height(8.dp))
+                            StreamSearchField(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                            )
+                        }
+                    }
 
                     ActiveScrapersStatusBlock(
                         groups = uiState.groups,
@@ -295,6 +332,7 @@ internal fun TabletStreamsLayout(
                         resumeProgressFraction = resumeProgressFraction,
                         seasonNumber = seasonNumber,
                         episodeNumber = episodeNumber,
+                        searchQuery = searchQuery,
                         modifier = Modifier.weight(1f),
                     )
                 }
