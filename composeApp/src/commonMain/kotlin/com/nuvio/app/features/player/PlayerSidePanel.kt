@@ -229,7 +229,7 @@ internal fun PlayerProviderFilterRow(
                 iconModifier = Modifier.graphicsLayer { rotationZ = rotation.value },
             )
         },
-        trailingContent = onSearchClick?.let { onClick ->
+        actionContent = onSearchClick?.let { onClick ->
             {
                 AddonFilterChip(
                     label = stringResource(Res.string.streams_filter),
