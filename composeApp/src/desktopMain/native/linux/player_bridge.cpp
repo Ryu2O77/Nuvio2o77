@@ -1703,7 +1703,9 @@ static void syncLinuxSubtitleTrackOverride(Player *p, bool force) {
     bool isAss = codec == "ass" || codec == "ssa";
     double assScale = p->subtitleFontSize / 54.0;
     std::string assOverride = !isAss
-        ? "no"
+        // Los subtítulos de texto (SRT/VTT) no traen estilo propio, así que se
+        // fuerza el estilo del reproductor: color, contorno, fondo y sombra.
+        ? "force"
         : (!p->subtitleUseLibass ? "force" : (std::abs(assScale - 1.0) <= 0.001 ? "no" : "scale"));
     double effectiveScale = assOverride == "scale" ? assScale : 1.0;
     int64_t effectivePosition = assOverride == "scale" ? 100 : p->subtitleRawPosition;
@@ -2220,7 +2222,7 @@ JNIEXPORT void JNICALL NP(setSubtitleDelayMs)(JNIEnv *, jobject, jlong handle, j
 JNIEXPORT void JNICALL NP(applySubtitleStyle)(
     JNIEnv *env, jobject, jlong handle, jstring textColor, jstring backgroundColor,
     jstring outlineColor, jfloat outlineSize, jboolean bold, jfloat fontSize, jint subPos,
-    jboolean useLibass, jboolean stripSdh) {
+    jboolean useLibass, jboolean stripSdh, jboolean backgroundBox) {
     Player *p = asPlayer(handle);
     if (!p) return;
     double size = std::max(18.0, std::min(120.0, static_cast<double>(fontSize)));
@@ -2239,8 +2241,10 @@ JNIEXPORT void JNICALL NP(applySubtitleStyle)(
     std::string background = jstringToUtf8(env, backgroundColor);
     if (background.empty()) background = "#00000000";
     mpv_set_property_string(p->mpv, "sub-back-color", background.c_str());
+    // background-box usa sub-back-color como caja; outline-and-shadow lo usa como
+    // color de la sombra. Kotlin decide cuál corresponde.
     mpv_set_property_string(p->mpv, "sub-border-style",
-                            background.rfind("#00", 0) == 0 ? "outline-and-shadow" : "background-box");
+                            backgroundBox == JNI_TRUE ? "background-box" : "outline-and-shadow");
     std::string border = std::to_string(outlineSize);
     mpv_set_property_string(p->mpv, "sub-border-size", border.c_str());
     mpv_set_property_string(p->mpv, "sub-bold", bold == JNI_TRUE ? "yes" : "no");
@@ -2255,10 +2259,12 @@ JNIEXPORT void JNICALL NP(setSubtitleAppearance)(
     jfloat shadowOffset, jfloat shadowBlur) {
     Player *p = asPlayer(handle);
     if (!p) return;
+    (void)shadowColor;
     std::string dir = jstringToUtf8(env, fontsDir);
     if (!dir.empty()) mpv_set_property_string(p->mpv, "sub-fonts-dir", dir.c_str());
     mpv_set_property_string(p->mpv, "sub-font", jstringToUtf8(env, font).c_str());
-    mpv_set_property_string(p->mpv, "sub-shadow-color", jstringToUtf8(env, shadowColor).c_str());
+    // sub-shadow-color es alias de sub-back-color: la propiedad la posee
+    // applySubtitleStyle, que decide si el color de fondo es una caja o la sombra.
     std::string offset = std::to_string(shadowOffset);
     mpv_set_property_string(p->mpv, "sub-shadow-offset", offset.c_str());
     std::string blur = std::to_string(shadowBlur);

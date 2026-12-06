@@ -162,6 +162,7 @@ internal object NativePlayerBridge {
         subPos: Int,
         useLibass: Boolean,
         stripSdh: Boolean,
+        backgroundBox: Boolean,
     )
     external fun setGlslShaders(handle: Long, shaders: String)
 

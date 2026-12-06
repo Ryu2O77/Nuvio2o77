@@ -69,16 +69,6 @@ typedef struct mpv_event {
     uint64_t reply_userdata;
     void *data;
 } mpv_event;
-
-typedef struct mpv_event_end_file {
-    int reason;
-    int error;
-    int64_t playlist_entry_id;
-    int64_t playlist_insert_id;
-    int playlist_insert_num_entries;
-} mpv_event_end_file;
-
-constexpr int MPV_END_FILE_REASON_ERROR = 4;
 }
 
 namespace {
@@ -1408,7 +1398,9 @@ public:
     ) {
         if (!fontsDir.empty()) setStringProperty("sub-fonts-dir", fontsDir);
         setStringProperty("sub-font", font);
-        setStringProperty("sub-shadow-color", shadowColor);
+        // sub-shadow-color es alias de sub-back-color: la propiedad la posee
+        // applySubtitleStyle, que decide si el color de fondo es una caja o la sombra.
+        (void)shadowColor;
         std::lock_guard<std::mutex> lock(mpvMutex);
         if (!mpv) return;
         mpvApi().setProperty(mpv, "sub-shadow-offset", MPV_FORMAT_DOUBLE, &shadowOffset);
@@ -1424,15 +1416,33 @@ public:
         double fontSize,
         int subPos,
         bool useLibass,
-        bool stripSdh
+        bool stripSdh,
+        bool backgroundBox
     ) {
         std::lock_guard<std::mutex> styleLock(subtitleStyleMutex);
         double size = std::max(18.0, std::min(120.0, fontSize));
         int64_t position = std::max(0, std::min(150, subPos));
+        double outline = std::max(0.0, std::min(8.0, outlineSize));
+        std::string resolvedTextColor = textColor.empty() ? "#FFFFFFFF" : textColor;
+        std::string resolvedBackgroundColor = backgroundColor.empty() ? "#00000000" : backgroundColor;
+        std::string resolvedOutlineColor = outlineColor.empty() ? "#FF000000" : outlineColor;
+
+        bool firstApply = !hasAppliedSubtitleStyle;
+        bool modeChanged = firstApply || appliedSubtitleUseLibass != useLibass;
+        bool sizeChanged = firstApply || appliedSubtitleFontSize != size;
+        bool boldChanged = firstApply || appliedSubtitleBold != bold;
+        bool textColorChanged = firstApply || appliedSubtitleTextColor != resolvedTextColor;
+        bool backgroundColorChanged = firstApply || appliedSubtitleBackgroundColor != resolvedBackgroundColor;
+        bool outlineColorChanged = firstApply || appliedSubtitleOutlineColor != resolvedOutlineColor;
+        bool outlineSizeChanged = firstApply || appliedSubtitleOutlineSize != outline;
+        bool stripSdhChanged = firstApply || appliedSubtitleStripSdh != stripSdh;
+        bool backgroundBoxChanged = firstApply || appliedSubtitleBackgroundBox != backgroundBox;
+
         appliedSubtitleUseLibass = useLibass;
         appliedSubtitleBold = bold;
         appliedSubtitleFontSize = size;
         appliedSubtitleRawPosition = position;
+        appliedSubtitleBackgroundBox = backgroundBox;
         hasAppliedSubtitleStyle = true;
 
         bool assModeChanged = syncSubtitleTrackOverrideLocked(firstApply);
@@ -1447,12 +1457,11 @@ public:
             if (modeChanged || assModeChanged || textColorChanged) {
                 setStringProperty("sub-color", resolvedTextColor);
             }
-            if (modeChanged || assModeChanged || backgroundColorChanged) {
+            if (modeChanged || assModeChanged || backgroundColorChanged || backgroundBoxChanged) {
                 setStringProperty("sub-back-color", resolvedBackgroundColor);
-                setStringProperty(
-                    "sub-border-style",
-                    resolvedBackgroundColor.rfind("#00", 0) == 0 ? "outline-and-shadow" : "background-box"
-                );
+                // background-box usa sub-back-color como caja; outline-and-shadow lo usa
+                // como color de la sombra. Kotlin decide cuál corresponde.
+                setStringProperty("sub-border-style", backgroundBox ? "background-box" : "outline-and-shadow");
             }
             if (modeChanged || assModeChanged || outlineColorChanged) {
                 setStringProperty("sub-outline-color", resolvedOutlineColor);
@@ -1490,7 +1499,9 @@ private:
         bool isAss = subCodec == "ass" || subCodec == "ssa";
         double assScale = appliedSubtitleFontSize / 54.0;
         std::string assOverride = !isAss
-            ? "no"
+            // Los subtítulos de texto (SRT/VTT) no traen estilo propio, así que se
+            // fuerza el estilo del reproductor: color, contorno, fondo y sombra.
+            ? "force"
             : (!appliedSubtitleUseLibass ? "force" : (std::abs(assScale - 1.0) <= 0.001 ? "no" : "scale"));
         double effectiveScale = assOverride == "scale" ? assScale : 1.0;
         int64_t effectivePosition = assOverride == "scale" ? 100 : appliedSubtitleRawPosition;
@@ -1578,6 +1589,7 @@ private:
     std::string appliedSubtitleAssOverride;
     std::string appliedSubtitleAssStyleOverride;
     bool appliedSubtitleStripSdh = false;
+    bool appliedSubtitleBackgroundBox = false;
 
     JavaVM *javaVm = nullptr;
     jobject eventSink = nullptr;
@@ -2330,21 +2342,16 @@ public:
                 continue;
             }
             if (event->event_id == MPV_EVENT_END_FILE) {
-                auto *endFile = static_cast<mpv_event_end_file *>(event->data);
+                const auto *endFile = static_cast<const mpv_event_end_file *>(event->data);
                 if (endFile && endFile->reason == MPV_END_FILE_REASON_ERROR) {
                     // The new file never became ready; stop showing the loading guard.
                     loadingNewSource.store(false);
+                    sendPlayerEvent("mpvEndFileError", endFile->error);
                 }
                 continue;
             }
             if (event->event_id == MPV_EVENT_VIDEO_RECONFIG) {
                 updateRtxVideoFilter();
-            }
-            if (event->event_id == MPV_EVENT_END_FILE) {
-                const auto *end = static_cast<const mpv_event_end_file *>(event->data);
-                if (end && end->reason == MPV_END_FILE_REASON_ERROR) {
-                    sendPlayerEvent("mpvEndFileError", end->error);
-                }
             }
         }
     }
@@ -3376,7 +3383,8 @@ Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_applySubtitleStyle
     jfloat fontSize,
     jint subPos,
     jboolean useLibass,
-    jboolean stripSdh
+    jboolean stripSdh,
+    jboolean backgroundBox
 ) {
     auto player = playerFromHandle(handle);
     if (!player) return;
@@ -3389,7 +3397,8 @@ Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_applySubtitleStyle
         fontSize,
         subPos,
         useLibass == JNI_TRUE,
-        stripSdh == JNI_TRUE
+        stripSdh == JNI_TRUE,
+        backgroundBox == JNI_TRUE
     );
 }
 

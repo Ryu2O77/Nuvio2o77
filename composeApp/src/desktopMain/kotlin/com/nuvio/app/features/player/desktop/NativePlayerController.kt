@@ -1315,9 +1315,9 @@ internal class NativePlayerController(
 
     override fun applySubtitleStyle(style: SubtitleStyleState, useLibass: Boolean) {
         pendingSubtitleStyle = style
-        pendingUseLibass = !style.appearance.customizeAss
+        pendingUseLibass = useLibass
         handle.takeIf { it != 0L }?.let { current ->
-            applySubtitleStyle(current, style, !style.appearance.customizeAss)
+            applySubtitleStyle(current, style, useLibass)
         }
     }
 
@@ -1337,18 +1337,32 @@ internal class NativePlayerController(
         // invisible while that overlay owns the rendering; bitmap subtitles are not
         // affected by these colour properties and still render normally.
         val customOverlay = !useLibass
+        // "Personalizar ASS" hace que mpv ignore el estilo del archivo y use los
+        // colores, contorno y fuente del reproductor (sub-ass-override=force).
+        val nativeUseLibass = useLibass && !style.appearance.customizeAss
         val shadow = style.toMpvSubtitleShadow()
+        // mpv solo expone un color de fondo: sub-back-color (alias de sub-shadow-color).
+        // Si hay caja de fondo lo usa la caja; si no, lo usa la sombra. Antes la
+        // apariencia de la sombra pisaba siempre al color de fondo y el estilo de borde
+        // se deducía del alfa, así que una sombra semitransparente se dibujaba como caja.
+        val backgroundBox = !customOverlay && style.backgroundColor.alpha > 0f
+        val effectiveBackgroundColor = when {
+            customOverlay -> "#00000000"
+            backgroundBox -> style.backgroundColor.toMpvColorString()
+            else -> shadow.color
+        }
         NativePlayerBridge.applySubtitleStyle(
             handle = handle,
             textColor = if (customOverlay) "#00000000" else style.textColor.toMpvColorString(),
-            backgroundColor = if (customOverlay) "#00000000" else style.backgroundColor.toMpvColorString(),
+            backgroundColor = effectiveBackgroundColor,
             outlineColor = if (customOverlay) "#00000000" else shadow.outlineColor,
             outlineSize = if (customOverlay) 0f else shadow.outlineSize,
             bold = !customOverlay && style.bold,
             fontSize = style.toMpvSubtitleFontSize(),
             subPos = style.toMpvSubtitlePosition(),
-            useLibass = useLibass,
+            useLibass = nativeUseLibass,
             stripSdh = style.stripSdh,
+            backgroundBox = backgroundBox,
         )
         NativePlayerBridge.setSubtitleAppearance(
             handle = handle,

@@ -901,7 +901,12 @@ val buildWindowsPlayerBridge = tasks.register<Exec>("buildWindowsPlayerBridge") 
     outputs.file(windowsPlayerBridgeOutput)
     outputs.file(windowsPlayerBridgeImportLib)
     outputs.file(windowsPlayerBridgePdb)
-    onlyIf { !windowsPlayerBridgeOutput.get().asFile.exists() }
+    // Recompile when the sources change; skipping whenever the DLL exists hid
+    // native edits behind a stale binary.
+    onlyIf {
+        val output = windowsPlayerBridgeOutput.get().asFile
+        !output.exists() || output.lastModified() < windowsPlayerBridgeSource.asFile.lastModified()
+    }
     commandLine(windowsPlayerBridgeCommand)
 }
 
