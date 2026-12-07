@@ -497,6 +497,12 @@
     <string name="compose_player_volume_level">Volume %1$s</string>
     <string name="compose_player_muted">Muted</string>
     <string name="compose_player_downloaded">Downloaded</string>
+    <string name="compose_player_download_subtitle">Download subtitle</string>
+    <string name="compose_player_download_current_subtitle">Download current subtitle</string>
+    <string name="compose_player_subtitle_save_dialog_title">Save subtitle</string>
+    <string name="compose_player_subtitle_download_saved">Subtitle downloaded</string>
+    <string name="compose_player_subtitle_download_failed">Could not download the subtitle</string>
+    <string name="compose_player_subtitle_download_offline">No internet connection</string>
     <string name="compose_player_airs_prefix">Airs</string>
     <string name="compose_player_tba">TBA</string>
     <string name="compose_player_tap_to_unlock">Tap to unlock</string>

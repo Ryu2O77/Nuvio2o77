@@ -2267,6 +2267,8 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
             if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
         },
         onFetchAddonSubtitles = { fetchAddonSubtitlesForActiveItem() },
+        onAddonSubtitleDownload = { subtitle -> downloadAddonSubtitle(subtitle) },
+        downloadingSubtitleIds = downloadingSubtitleIds,
         onSubtitleStyleChanged = { style ->
             if (isAssSubtitleStyleActive) {
                 PlayerSettingsRepository.setAssSubtitleStyle(style)

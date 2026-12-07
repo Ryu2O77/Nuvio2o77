@@ -2,10 +2,19 @@ package com.nuvio.app.features.player
 
 import com.nuvio.app.core.i18n.localizedNoSubtitleLinesFound
 import com.nuvio.app.core.i18n.localizedSubtitleLinesLoadError
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.addons.httpGetTextWithHeaders
+import com.nuvio.app.features.addons.httpRequestRaw
 import com.nuvio.app.features.autosync.AutoSyncPlayerController
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
+import com.nuvio.app.isDesktop
 import kotlinx.coroutines.launch
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.compose_player_subtitle_download_failed
+import nuvio.composeapp.generated.resources.compose_player_subtitle_download_offline
+import nuvio.composeapp.generated.resources.compose_player_subtitle_download_saved
+import nuvio.composeapp.generated.resources.compose_player_subtitle_save_dialog_title
+import org.jetbrains.compose.resources.getString
 
 internal fun PlayerScreenRuntime.fetchAddonSubtitlesForActiveItem() {
     if (activeSourceUrl.startsWith("file:") && externalSubtitles.isNotEmpty()) {
@@ -114,4 +123,60 @@ internal fun PlayerScreenRuntime.applySubtitleAutoSyncCue(cue: SubtitleSyncCue) 
         .toInt()
         .coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
     setSubtitleDelay(newDelayMs)
+}
+
+private const val SUBTITLE_DOWNLOAD_MAX_BYTES = 16 * 1024 * 1024
+
+private fun PlayerScreenRuntime.subtitleDownloadHeaders(subtitle: AddonSubtitle): Map<String, String> {
+    val streamHeaders = externalSubtitles.firstOrNull { it.url == subtitle.url }?.headers
+    return sanitizePlaybackHeaders(streamHeaders ?: activeSourceHeaders)
+}
+
+/**
+ * Descarga un subtítulo del addon (o de un stream remoto) sin aplicarlo.
+ * Los bytes se guardan con un diálogo de escritorio; en móvil no se ofrece la acción.
+ */
+internal fun PlayerScreenRuntime.downloadAddonSubtitle(subtitle: AddonSubtitle) {
+    if (!isDesktop || !subtitle.isDownloadableHttpSubtitle()) return
+    val downloadId = subtitle.selectionKey
+    if (downloadId in downloadingSubtitleIds) return
+    if (isNetworkOffline()) {
+        scope.launch {
+            NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_offline))
+        }
+        return
+    }
+    downloadingSubtitleIds = downloadingSubtitleIds + downloadId
+    scope.launch {
+        val downloaded = runCatching {
+            val response = httpRequestRaw(
+                method = "GET",
+                url = subtitle.url,
+                headers = subtitleDownloadHeaders(subtitle),
+                body = "",
+                maxResponseBodyBytes = SUBTITLE_DOWNLOAD_MAX_BYTES,
+            )
+            if (response.status !in 200..299 || response.bodyBytes.isEmpty()) {
+                error("HTTP ${response.status}")
+            }
+            response
+        }
+        downloadingSubtitleIds = downloadingSubtitleIds - downloadId
+        downloaded.fold(
+            onSuccess = { response ->
+                val extension = PlayerSubtitleCueParser.fileExtension(response.body, subtitle.url)
+                val saved = saveSubtitleFile(
+                    dialogTitle = getString(Res.string.compose_player_subtitle_save_dialog_title),
+                    defaultFileName = subtitle.downloadFileName(extension),
+                    bytes = response.bodyBytes,
+                )
+                if (saved) {
+                    NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_saved))
+                }
+            },
+            onFailure = {
+                NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_failed))
+            },
+        )
+    }
 }

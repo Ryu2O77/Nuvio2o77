@@ -136,6 +136,7 @@ internal class PlayerScreenRuntime(
     var addonSubtitles by mutableStateOf<List<AddonSubtitle>>(emptyList())
     var localSubtitles by mutableStateOf<List<AddonSubtitle>>(emptyList())
     var isLoadingAddonSubtitles by mutableStateOf(false)
+    var downloadingSubtitleIds by mutableStateOf<Set<String>>(emptySet())
 
     var horizontalSafePadding: Dp = 0.dp
     var metrics: PlayerLayoutMetrics = PlayerLayoutMetrics.fromWidth(0.dp)

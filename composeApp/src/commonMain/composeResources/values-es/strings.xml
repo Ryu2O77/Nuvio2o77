@@ -480,6 +480,12 @@
     <string name="compose_player_volume_level">Volumen %1$s</string>
     <string name="compose_player_muted">Silenciado</string>
     <string name="compose_player_downloaded">Descargado</string>
+    <string name="compose_player_download_subtitle">Descargar subtítulo</string>
+    <string name="compose_player_download_current_subtitle">Descargar subtítulo actual</string>
+    <string name="compose_player_subtitle_save_dialog_title">Guardar subtítulo</string>
+    <string name="compose_player_subtitle_download_saved">Subtítulo descargado</string>
+    <string name="compose_player_subtitle_download_failed">No se pudo descargar el subtítulo</string>
+    <string name="compose_player_subtitle_download_offline">Sin conexión a internet</string>
     <string name="compose_player_airs_prefix">Se emite</string>
     <string name="compose_player_tba">Por confirmar</string>
     <string name="compose_player_tap_to_unlock">Toca para desbloquear</string>

@@ -72,6 +72,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 - **Drag and drop** subtitle files onto the player (Windows).
 - Subtitles render across the whole window and are not cropped on non-16:9 videos.
 - **SUBS** badge on directly playable streams: reads the file on demand and lists embedded languages, with a language filter.
+- Download the current subtitle, or any online subtitle straight from the subtitle menu without applying it (desktop).
 
 ### 🔎 Stream search
 
@@ -102,6 +103,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 | Subtitle drag and drop | ✅ | ❌ |
 | Full-window subtitle rendering | ✅ | ✅ |
 | SUBS badge for embedded subtitles | ✅ | ✅ |
+| Download subtitles from the menu | ✅ | ✅ |
 | Continue Watching prefetch | ✅ | ✅ |
 | Next-episode prefetch | ✅ | ✅ |
 | Next-episode video cache | ✅ | ✅ |

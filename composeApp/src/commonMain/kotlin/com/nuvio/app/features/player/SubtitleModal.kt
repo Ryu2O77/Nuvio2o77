@@ -30,9 +30,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.features.autosync.AutoSyncStatusIndicator
 import com.nuvio.app.features.autosync.AutoSyncedChip
 import androidx.compose.runtime.Composable
@@ -50,9 +52,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
+import com.nuvio.app.isDesktop
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.addon_title
 import nuvio.composeapp.generated.resources.compose_player_built_in
+import nuvio.composeapp.generated.resources.compose_player_download_current_subtitle
+import nuvio.composeapp.generated.resources.compose_player_download_subtitle
 import nuvio.composeapp.generated.resources.compose_player_fetch_subtitles
 import nuvio.composeapp.generated.resources.compose_player_languages
 import nuvio.composeapp.generated.resources.compose_player_none
@@ -79,6 +84,8 @@ fun SubtitleModal(
     onBuiltInTrackSelected: (Int) -> Unit,
     onAddonSubtitleSelected: (AddonSubtitle) -> Unit,
     onFetchAddonSubtitles: () -> Unit,
+    onAddonSubtitleDownload: (AddonSubtitle) -> Unit = {},
+    downloadingSubtitleIds: Set<String> = emptySet(),
     onStyleChanged: (SubtitleStyleState) -> Unit,
     onSubtitleDelayChanged: (Int) -> Unit,
     onSubtitleDelayReset: () -> Unit,
@@ -91,6 +98,10 @@ fun SubtitleModal(
 ) {
     val effectiveSelectedAddonSubtitle = selectedAddonSubtitle
         ?: addonSubtitles.findSelectedAddon(selectedAddonSubtitleId)
+    val currentDownloadableSubtitle = effectiveSelectedAddonSubtitle
+        ?.takeIf { isDesktop && it.isDownloadableHttpSubtitle() }
+    val isDownloadingCurrentSubtitle =
+        currentDownloadableSubtitle?.let { it.selectionKey in downloadingSubtitleIds } == true
     val playbackLanguageKey = selectedSubtitleLanguageKey(
         subtitleTracks = subtitleTracks,
         selectedSubtitleIndex = selectedSubtitleIndex,
@@ -179,12 +190,24 @@ fun SubtitleModal(
                 modifier = Modifier.align(Alignment.BottomStart),
                 verticalArrangement = Arrangement.Bottom,
             ) {
-                Text(
-                    text = stringResource(Res.string.compose_player_subtitles),
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
+                Row(
                     modifier = Modifier.padding(bottom = 12.dp),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.compose_player_subtitles),
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    if (currentDownloadableSubtitle != null) {
+                        SubtitleDownloadTextAction(
+                            label = stringResource(Res.string.compose_player_download_current_subtitle),
+                            isDownloading = isDownloadingCurrentSubtitle,
+                            onClick = { onAddonSubtitleDownload(currentDownloadableSubtitle) },
+                        )
+                    }
+                }
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -264,9 +287,17 @@ fun SubtitleModal(
                                 ) {
                                     items(keyedOptions, key = { it.lazyKey }) { keyedOption ->
                                         val option = keyedOption.value
+                                        val downloadSubtitle = (option as? SubtitleSelectionOption.Addon)
+                                            ?.subtitle
+                                            ?.takeIf { isDesktop && it.isDownloadableHttpSubtitle() }
                                         SubtitleOptionRow(
                                             option = option,
                                             selected = option.id == selectedOptionId,
+                                            downloadLabel = stringResource(Res.string.compose_player_download_subtitle),
+                                            isDownloading = downloadSubtitle?.let { it.selectionKey in downloadingSubtitleIds } == true,
+                                            onDownload = downloadSubtitle?.let { subtitle ->
+                                                { onAddonSubtitleDownload(subtitle) }
+                                            },
                                             onClick = {
                                                 pendingOptionId = option.id
                                                 when (option) {
@@ -407,6 +438,9 @@ private fun SubtitleLanguageRow(
 private fun SubtitleOptionRow(
     option: SubtitleSelectionOption,
     selected: Boolean,
+    downloadLabel: String,
+    isDownloading: Boolean,
+    onDownload: (() -> Unit)?,
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -492,16 +526,91 @@ private fun SubtitleOptionRow(
                 )
             }
         }
-        if (selected) {
+        if (selected || onDownload != null) {
+            Row(
+                modifier = Modifier.padding(start = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onDownload != null) {
+                    SubtitleRowDownloadButton(
+                        label = downloadLabel,
+                        isDownloading = isDownloading,
+                        tint = if (selected) tokens.colors.onAccent else Color.White.copy(alpha = 0.78f),
+                        onClick = onDownload,
+                    )
+                }
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = tokens.colors.onAccent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubtitleRowDownloadButton(
+    label: String,
+    isDownloading: Boolean,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(enabled = !isDownloading, onClick = onClick)
+            .padding(6.dp),
+    ) {
+        if (isDownloading) {
+            NuvioLoadingIndicator(size = 18.dp)
+        } else {
             Icon(
-                imageVector = Icons.Rounded.Check,
-                contentDescription = null,
-                tint = tokens.colors.onAccent,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(20.dp),
+                imageVector = Icons.Rounded.Download,
+                contentDescription = label,
+                tint = tint,
+                modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun SubtitleDownloadTextAction(
+    label: String,
+    isDownloading: Boolean,
+    onClick: () -> Unit,
+) {
+    val tokens = MaterialTheme.nuvio
+
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White.copy(alpha = 0.10f))
+            .clickable(enabled = !isDownloading, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isDownloading) {
+            NuvioLoadingIndicator(size = 16.dp)
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Download,
+                contentDescription = null,
+                tint = tokens.colors.textMuted,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            text = label,
+            color = Color.White.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 
