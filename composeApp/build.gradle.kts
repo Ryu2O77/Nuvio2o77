@@ -50,6 +50,9 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     abstract val desktopAppVersionCode: Property<Int>
 
     @get:Input
+    abstract val desktopAppBaseVersionName: Property<String>
+
+    @get:Input
     abstract val supabaseUrl: Property<String>
 
     @get:Input
@@ -226,6 +229,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |    const val VERSION_CODE = ${appVersionCode.get()}
                 |    const val DESKTOP_VERSION_NAME = "${desktopAppVersionName.get()}"
                 |    const val DESKTOP_VERSION_CODE = ${desktopAppVersionCode.get()}
+                |    const val DESKTOP_BASE_VERSION_NAME = "${desktopAppBaseVersionName.get()}"
                 |}
                 """.trimMargin()
             )
@@ -482,6 +486,12 @@ val desktopReleaseVersionCode = (
     ?.toIntOrNull()
     ?: 1
 val desktopReleasePackageVersion = jpackageCompatibleVersion(desktopReleaseVersionName)
+val desktopBaseVersionName = (
+    providers.gradleProperty("nuvio.desktop.baseVersionName").orNull
+        ?: System.getenv("NUVIO_DESKTOP_BASE_VERSION_NAME")
+        ?: supabaseProps.getProperty("NUVIO_DESKTOP_BASE_VERSION_NAME")
+        ?: desktopVersionProps.getProperty("UPSTREAM_VERSION_NAME")
+    )?.trim().orEmpty()
 val windowsMsiUpgradeUuid = "395990ee-9b8a-3548-922c-e7a23a495b8d"
 val iosDistribution = (
     providers.gradleProperty("nuvio.ios.distribution").orNull
@@ -566,6 +576,7 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     appVersionCode.set(releaseAppVersionCode)
     desktopAppVersionName.set(desktopReleaseVersionName)
     desktopAppVersionCode.set(desktopReleaseVersionCode)
+    desktopAppBaseVersionName.set(desktopBaseVersionName)
     supabaseUrl.set(runtimeConfigValue("NUVIO_SUPABASE_URL"))
     supabaseAnonKey.set(runtimeConfigValue("NUVIO_SUPABASE_ANON_KEY"))
     supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
