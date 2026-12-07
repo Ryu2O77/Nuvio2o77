@@ -133,7 +133,53 @@ jobs:
         run: |
           set -euo pipefail
           version="$(grep -E '^VERSION_NAME=' composeApp/Configuration/DesktopVersion.properties | cut -d= -f2)"
-          tag="linux-v${version}"
+          upstream="$(grep -E '^UPSTREAM_VERSION_NAME=' composeApp/Configuration/DesktopVersion.properties | cut -d= -f2)"
+          tag="v${version}"
+          title="Nuvio2o77 v${version}"
+          notes="$(
+            cat <<EOF
+          ## Nuvio2o77 v${version} para Linux
+
+          AppImage independiente para Linux x86_64 del fork Nuvio2o77.
+
+          **Base upstream:** Nuvio Desktop ${upstream}
+
+          ### Descarga
+
+          - \`Nuvio-Linux-x86_64.AppImage\`
+          - \`Nuvio-Linux-x86_64.AppImage.sha256\`
+
+          ### Requisitos (Ubuntu/Debian y derivados)
+
+          \`\`\`bash
+          sudo apt install libmpv2 libwebkit2gtk-4.1-0 libxcomposite1 libxext6 \\
+            gstreamer1.0-plugins-good gstreamer1.0-libav glib-networking
+          \`\`\`
+
+          ### Ejecución
+
+          \`\`\`bash
+          chmod +x Nuvio-Linux-x86_64.AppImage
+          ./Nuvio-Linux-x86_64.AppImage
+          \`\`\`
+
+          Sin FUSE:
+
+          \`\`\`bash
+          ./Nuvio-Linux-x86_64.AppImage --appimage-extract-and-run
+          \`\`\`
+
+          ### Limitaciones conocidas en Linux
+
+          - **Anime4K**: el ajuste aparece, pero el puente nativo todavía no aplica los shaders.
+          - **Arrastrar subtítulos al reproductor**: el drop no hace nada.
+
+          ### Base
+
+          - Rama \`${GITHUB_REF_NAME}\`.
+          - Commit \`${GITHUB_SHA}\`.
+          EOF
+          )"
           if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             echo "Release ${tag} already exists; uploading the asset to it."
             gh release upload "${tag}" ./Nuvio-Linux-x86_64.AppImage ./Nuvio-Linux-x86_64.AppImage.sha256 \
@@ -144,6 +190,6 @@ jobs:
               ./Nuvio-Linux-x86_64.AppImage.sha256 \
               --repo "${GITHUB_REPOSITORY}" \
               --target "${GITHUB_SHA}" \
-              --title "Linux ${version}" \
-              --notes "AppImage independiente para Linux x86_64, generado desde ${GITHUB_REF_NAME} (${GITHUB_SHA})."
+              --title "${title}" \
+              --notes "${notes}"
           fi
