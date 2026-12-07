@@ -3,73 +3,73 @@
   <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
 
   <p>
-    <strong>Nuvio2o77</strong> es un fork personal de Nuvio Desktop para Windows y Linux.
+    A free, open-source media app for Windows, macOS, and Linux.
     <br />
-    Mantiene la base de Nuvio y añade mejoras propias para anime, subtítulos y reproducción.
+    Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
   </p>
 
-  [Descargas del fork](https://github.com/Ryu2O77/Nuvio2o77/releases/latest) · [Código del fork](https://github.com/Ryu2O77/Nuvio2o77) · [Nuvio original](https://github.com/NuvioMedia/NuvioDesktop)
+  [Website](https://nuvio.tv) · [GitHub releases](https://github.com/NuvioMedia/NuvioDesktop/releases/latest) · [Support Nuvio](https://nuvio.tv/support)
 
 </div>
 
-## 🍴 Nuvio2o77 (fork)
+## Nuvio2o77 fork
 
-| | |
-|---|---|
-| **Versión del fork** | `1.0.0` |
-| **Base upstream** | Nuvio Desktop `0.1.41-alpha` |
-| **Rama** | `subtitulos-custom` |
-| **Plataformas** | Windows x64 (MSI) y Linux x86_64 (AppImage) |
+This repository is the **Nuvio2o77** fork of Nuvio Desktop. It keeps the upstream app as its base and adds anime, subtitle, and playback improvements.
 
-Descarga la última compilación desde [GitHub Releases](https://github.com/Ryu2O77/Nuvio2o77/releases/latest).
+- **Fork version:** `1.0.0`
+- **Upstream base:** Nuvio Desktop `0.1.41-alpha`
+- **Branch:** `subtitulos-custom`
+- **Downloads:** [Nuvio2o77 releases](https://github.com/Ryu2O77/Nuvio2o77/releases/latest)
+  - Windows x64: MSI installer
+  - Linux x86_64: AppImage
 
-## ✨ Funciones exclusivas del fork
+### Fork-exclusive features
 
-### Anime4K
+**Anime4K**
 
-- Activación y selección de modo desde el reproductor con el botón **4K** o desde **Ajustes → Nuvio2o77**.
-- Tres modos: **Rápido**, **Suave y claro** y **Nítido y detallado**.
-- **Clic izquierdo** en el botón 4K para avanzar de modo.
-- **Clic derecho** para retroceder; desde el primer modo vuelve a desactivar Anime4K.
-- La etiqueta del botón indica el modo activo.
+- Enable and switch modes from the player's **4K** button or from **Settings → Nuvio2o77**.
+- Three modes: **Fast**, **Smooth & Clear**, and **Sharp & Detailed**.
+- **Left click** advances to the next mode.
+- **Right click** steps back; from the first mode it disables Anime4K.
+- The button label shows the active mode.
 
-> En Linux el ajuste está presente, pero el puente nativo todavía no aplica los shaders de Anime4K.
+**Subtitles**
 
-### Subtítulos
+- Custom subtitle overlay styling: text color, outline, background, shadow, font, size, position, and opacity.
+- SDH tag cleanup while preserving the original ASS/SSA styling where applicable.
+- Load a subtitle from a file with the dedicated player button.
+- **Drag and drop** subtitle files onto the player (Windows).
+- Subtitles render across the whole window and are not cropped on non-16:9 videos.
+- **SUBS** badge on directly playable streams: reads the file on demand and lists embedded languages, with a language filter.
+- On-screen subtitle delay adjustment.
 
-- Estilos y overlay propios: color de texto, contorno, fondo, sombra, fuente, tamaño, posición y opacidad.
-- Limpieza de etiquetas SDH y conservación del estilo original en ASS/SSA.
-- Botón para cargar un subtítulo desde archivo.
-- **Arrastrar y soltar** archivos de subtítulos sobre el reproductor (Windows).
-- Los subtítulos se dibujan sobre toda la ventana y no se recortan en vídeos que no son 16:9.
-- Badge **SUBS** en cada stream con enlace directo: lee el archivo bajo demanda y lista los idiomas integrados, con filtro de idiomas.
-- Ajuste del retardo de subtítulos visible en pantalla.
+**Prefetch and next episode**
 
-### Precarga y siguiente episodio
+- Prefetch **Continue Watching** streams, with configurable item count and cache lifetime.
+- Prefetch next-episode sources as soon as the next episode is known.
+- Optional **next-episode video cache**, with a configurable start delay and automatic pause when current playback needs bandwidth.
+- Compact next-episode popup: hide the thumbnail, the title, or both separately.
+- Native player reuse when changing episodes (Windows).
 
-- Precarga de streams de **Continuar viendo**, con cantidad de títulos y duración de caché configurables.
-- Precarga de las fuentes del siguiente episodio en cuanto se conoce.
-- Caché opcional del **vídeo** del siguiente episodio, con descarga programable y pausa automática si la reproducción actual necesita ancho de banda.
-- Popup de siguiente episodio compacto: permite ocultar la miniatura, el título o ambos.
-- Reutilización del reproductor nativo al cambiar de episodio en Windows.
+**Search and performance**
 
-### Búsqueda y rendimiento
+- **Stream search by file name** in the desktop stream picker and in the player sources panel. Matches file name, title, description, and metadata, case-insensitively.
+- **OpenGL** renderer enabled by default on Windows to avoid Direct3D hangs; configurable in **Settings → Advanced**.
+- **Nuvio2o77** settings category grouping all fork options.
+- Window title set to **Nuvio2o77**.
+- “¡Rayos!” replaces the original interjection.
 
-- **Buscador de fuentes por nombre de archivo** en la pantalla de selección de streams y en el panel de fuentes del reproductor. Filtra por nombre, título, descripción y metadatos, sin distinguir mayúsculas.
-- Renderer **OpenGL** activado por defecto en Windows para evitar cuelgues de Direct3D; se puede cambiar en **Ajustes → Avanzado**.
-- Categoría de ajustes **Nuvio2o77** que reúne todas las opciones del fork.
-- Ventana identificada como **Nuvio2o77**.
-- «¡Rayos!» en lugar del interjectivo original.
+> **Linux limitations:** the settings for Anime4K and subtitle drag-and-drop are present, but the native Linux bridge does not apply Anime4K shaders or handle dropped subtitles yet.
 
-## 🏷️ Versionado del fork
+### Fork versioning
 
-El fork usa su propio versionado `MAJOR.MINOR.PATCH`, independiente de la versión de Nuvio:
+The fork uses its own `MAJOR.MINOR.PATCH` version, independent of the upstream version:
 
-- `composeApp/Configuration/DesktopVersion.properties` define `VERSION_NAME`, `VERSION_CODE` y `UPSTREAM_VERSION_NAME`.
-- El **título de cada release** usa la versión del fork, por ejemplo `Nuvio2o77 v1.0.0`.
-- La **descripción de cada release** indica la versión base de upstream, por ejemplo `Base upstream: Nuvio Desktop 0.1.41-alpha`.
-- Windows y Linux se publican bajo el mismo tag (`v1.0.0`) para que ambos instaladores correspondan a la misma versión del fork.
-- Al integrar una nueva versión de upstream se actualiza `UPSTREAM_VERSION_NAME` y se incrementa la versión del fork según el alcance de los cambios.
+- `composeApp/Configuration/DesktopVersion.properties` stores `VERSION_NAME`, `VERSION_CODE`, and `UPSTREAM_VERSION_NAME`.
+- Release titles use the fork version, for example `Nuvio2o77 v1.0.0`.
+- Release descriptions state the upstream base, for example `Upstream base: Nuvio Desktop 0.1.41-alpha`.
+- Windows and Linux are published under the same tag (`v1.0.0`) so both installers belong to the same fork version.
+- When a new upstream version is merged, update `UPSTREAM_VERSION_NAME` and bump the fork version according to the scope of the changes.
 
 ## ⚠️ Alpha Software - Slow Development - Testers Only
 
@@ -79,7 +79,7 @@ Expect breaking changes with every update. Features, settings, stored data, and 
 
 ## Get Nuvio Desktop
 
-The upstream project is available at [NuvioMedia/NuvioDesktop](https://github.com/NuvioMedia/NuvioDesktop).
+Download the latest build from [GitHub Releases](https://github.com/NuvioMedia/NuvioDesktop/releases/latest).
 
 - Windows: MSI installer
 - macOS: DMG installer
@@ -88,9 +88,8 @@ The upstream project is available at [NuvioMedia/NuvioDesktop](https://github.co
 ## Build from source
 
 ```bash
-git clone https://github.com/Ryu2O77/Nuvio2o77.git
-cd Nuvio2o77
-git checkout subtitulos-custom
+git clone https://github.com/NuvioMedia/NuvioDesktop.git
+cd NuvioDesktop
 ```
 
 ### Run the app
