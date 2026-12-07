@@ -1,31 +1,60 @@
+This Fork was made with AI for personal use.
+
 <div align="center">
 
   <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
 
+  <h1>Nuvio2o77</h1>
+
   <p>
-    A free, open-source media app for Windows, macOS, and Linux.
+    <strong>A personal fork of Nuvio Desktop focused on anime, subtitles, and playback.</strong>
     <br />
-    Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
+    The same Nuvio base, plus the features I use every day.
   </p>
 
-  [Website](https://nuvio.tv) · [GitHub releases](https://github.com/NuvioMedia/NuvioDesktop/releases/latest) · [Support Nuvio](https://nuvio.tv/support)
+  <p>
+    <a href="https://github.com/Ryu2O77/Nuvio2o77/releases/latest">
+      <img src="https://img.shields.io/badge/Download-Windows%20%7C%20Linux-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Download Nuvio2o77" />
+    </a>
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/fork%20version-1.0.0-blue?style=flat-square" alt="Fork version 1.0.0" />
+    <img src="https://img.shields.io/badge/upstream-0.1.41--alpha-8957e5?style=flat-square" alt="Upstream base 0.1.41-alpha" />
+    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6?style=flat-square" alt="Windows and Linux" />
+    <img src="https://img.shields.io/badge/license-GPLv3-orange?style=flat-square" alt="GPLv3" />
+  </p>
+
+  <p>
+    <a href="https://github.com/Ryu2O77/Nuvio2o77/releases/latest">Latest release</a> ·
+    <a href="https://github.com/Ryu2O77/Nuvio2o77/releases">All releases</a> ·
+    <a href="https://github.com/NuvioMedia/NuvioDesktop">Upstream Nuvio</a>
+  </p>
 
 </div>
 
-## Nuvio2o77 fork
+## Contents
 
-This repository is the **Nuvio2o77** fork of Nuvio Desktop. It keeps the upstream app as its base and adds anime, subtitle, and playback improvements.
+- [Download](#download)
+- [Feature tour](#feature-tour)
+- [Feature availability](#feature-availability)
+- [Install](#install)
+- [Versioning](#versioning)
+- [Build from source](#build-from-source)
+- [Credits](#credits)
 
-- **Fork version:** `1.0.0`
-- **Upstream base:** Nuvio Desktop `0.1.41-alpha`
-- **Branch:** `subtitulos-custom`
-- **Downloads:** [Nuvio2o77 releases](https://github.com/Ryu2O77/Nuvio2o77/releases/latest)
-  - Windows x64: MSI installer
-  - Linux x86_64: AppImage
+## Download
 
-### Fork-exclusive features
+| Platform | Package | Direct download |
+|---|---|---|
+| **Windows x64** | MSI installer | [Nuvio-Windows-x64-1.0.0.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.0.0/Nuvio-Windows-x64-1.0.0.msi) |
+| **Linux x86_64** | AppImage | [Nuvio-Linux-x86_64-1.0.0.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.0.0/Nuvio-Linux-x86_64-1.0.0.AppImage) |
 
-**Anime4K**
+Checksums and release notes are on the [latest release](https://github.com/Ryu2O77/Nuvio2o77/releases/latest).
+
+## Feature tour
+
+### 🎞️ Anime4K upscaling
 
 - Enable and switch modes from the player's **4K** button or from **Settings → Nuvio2o77**.
 - Three modes: **Fast**, **Smooth & Clear**, and **Sharp & Detailed**.
@@ -33,7 +62,9 @@ This repository is the **Nuvio2o77** fork of Nuvio Desktop. It keeps the upstrea
 - **Right click** steps back; from the first mode it disables Anime4K.
 - The button label shows the active mode.
 
-**Subtitles**
+> Anime4K shaders are applied on Windows. On Linux the setting is visible, but the native bridge does not apply the shaders yet.
+
+### 💬 Subtitle studio
 
 - Custom subtitle overlay styling: text color, outline, background, shadow, font, size, position, and opacity.
 - SDH tag cleanup while preserving the original ASS/SSA styling where applicable.
@@ -43,7 +74,13 @@ This repository is the **Nuvio2o77** fork of Nuvio Desktop. It keeps the upstrea
 - **SUBS** badge on directly playable streams: reads the file on demand and lists embedded languages, with a language filter.
 - On-screen subtitle delay adjustment.
 
-**Prefetch and next episode**
+### 🔎 Stream search
+
+- **Search sources by file name** in the desktop stream picker and in the player sources panel.
+- Matches file name, title, description, and metadata, case-insensitively.
+- Clear "no matches" state instead of an empty list.
+
+### ⏭️ Next-episode flow
 
 - Prefetch **Continue Watching** streams, with configurable item count and cache lifetime.
 - Prefetch next-episode sources as soon as the next episode is known.
@@ -51,45 +88,87 @@ This repository is the **Nuvio2o77** fork of Nuvio Desktop. It keeps the upstrea
 - Compact next-episode popup: hide the thumbnail, the title, or both separately.
 - Native player reuse when changing episodes (Windows).
 
-**Search and performance**
+### ⚡ Playback and performance
 
-- **Stream search by file name** in the desktop stream picker and in the player sources panel. Matches file name, title, description, and metadata, case-insensitively.
 - **OpenGL** renderer enabled by default on Windows to avoid Direct3D hangs; configurable in **Settings → Advanced**.
+- Native player reuse and background prefetch keep episode changes fast.
+- Subtitles are drawn over the full window instead of being clipped to the video rectangle.
+
+### 🎨 Fork experience
+
 - **Nuvio2o77** settings category grouping all fork options.
 - Window title set to **Nuvio2o77**.
+- The About page shows the fork version and the upstream base version.
 - “¡Rayos!” replaces the original interjection.
 
-> **Linux limitations:** the settings for Anime4K and subtitle drag-and-drop are present, but the native Linux bridge does not apply Anime4K shaders or handle dropped subtitles yet.
+## Feature availability
 
-### Fork versioning
+| Feature | Windows | Linux |
+|---|:---:|:---:|
+| Anime4K shaders | ✅ | ⚠️ Setting only |
+| Subtitle overlay styling | ✅ | ✅ |
+| Subtitle load from file | ✅ | ✅ |
+| Subtitle drag and drop | ✅ | ❌ |
+| SUBS badge for embedded subtitles | ✅ | ✅ |
+| Continue Watching prefetch | ✅ | ✅ |
+| Next-episode prefetch and video cache | ✅ | ✅ |
+| Compact next-episode popup | ✅ | ✅ |
+| Stream search by file name | ✅ | ✅ |
+| OpenGL renderer | ✅ | — |
+| Native player reuse on episode change | ✅ | — |
 
-The fork uses its own `MAJOR.MINOR.PATCH` version, independent of the upstream version:
+## Install
+
+### Windows
+
+1. Download the MSI and run it.
+2. Follow the installer, then open **Nuvio** from the Start menu.
+3. Microsoft Edge WebView2 Runtime is required (included in Windows 11).
+
+The MSI is not code-signed, so SmartScreen may warn you. Choose **More info → Run anyway**.
+
+### Linux
+
+Ubuntu/Debian and derivatives:
+
+```bash
+sudo apt install libmpv2 libwebkit2gtk-4.1-0 libxcomposite1 libxext6 \
+  gstreamer1.0-plugins-good gstreamer1.0-libav glib-networking
+```
+
+Run the AppImage:
+
+```bash
+chmod +x Nuvio-Linux-x86_64-1.0.0.AppImage
+./Nuvio-Linux-x86_64-1.0.0.AppImage
+```
+
+Without FUSE:
+
+```bash
+./Nuvio-Linux-x86_64-1.0.0.AppImage --appimage-extract-and-run
+```
+
+## Versioning
+
+Nuvio2o77 uses its own `MAJOR.MINOR.PATCH` version, independent of upstream:
 
 - `composeApp/Configuration/DesktopVersion.properties` stores `VERSION_NAME`, `VERSION_CODE`, and `UPSTREAM_VERSION_NAME`.
-- Release titles use the fork version, for example `Nuvio2o77 v1.0.0`.
-- Release descriptions state the upstream base, for example `Upstream base: Nuvio Desktop 0.1.41-alpha`.
-- Windows and Linux are published under the same tag (`v1.0.0`) so both installers belong to the same fork version.
+- Release titles use the fork version, for example **Nuvio2o77 v1.0.0**.
+- Release descriptions state the upstream base, for example **Nuvio Desktop 0.1.41-alpha**.
+- Windows and Linux share the same tag (`v1.0.0`) so both packages belong to the same fork version.
 - When a new upstream version is merged, update `UPSTREAM_VERSION_NAME` and bump the fork version according to the scope of the changes.
 
-## ⚠️ Alpha Software - Slow Development - Testers Only
-
-Nuvio Desktop is currently in alpha and is intended only for testers. It is under development and is not suitable for daily use.
-
-Expect breaking changes with every update. Features, settings, stored data, and compatibility may change or stop working without notice. Do not rely on this build as your primary media app, and report any issues you encounter during testing.
-
-## Get Nuvio Desktop
-
-Download the latest build from [GitHub Releases](https://github.com/NuvioMedia/NuvioDesktop/releases/latest).
-
-- Windows: MSI installer
-- macOS: DMG installer
-- Linux: DEB, RPM, Flatpak, or AppImage
+**Current release:** fork `1.0.0`, based on upstream `0.1.41-alpha`.
 
 ## Build from source
 
+The fork code lives on the `subtitulos-custom` branch:
+
 ```bash
-git clone https://github.com/NuvioMedia/NuvioDesktop.git
-cd NuvioDesktop
+git clone https://github.com/Ryu2O77/Nuvio2o77.git
+cd Nuvio2o77
+git checkout subtitulos-custom
 ```
 
 ### Run the app
@@ -112,7 +191,7 @@ Build a release package for the current host:
 ./gradlew :composeApp:packageReleaseDistributionForCurrentOS
 ```
 
-For platform-specific packaging:
+Platform-specific packaging:
 
 Windows PowerShell:
 
@@ -134,6 +213,10 @@ Linux:
 
 The shared app is built with Kotlin Multiplatform and Compose Multiplatform.
 
-## License
+## Credits
 
-[GNU General Public License v3.0](./LICENSE)
+Nuvio2o77 is built on top of [Nuvio Desktop](https://github.com/NuvioMedia/NuvioDesktop) by NuvioMedia. This is a personal fork and is not affiliated with or endorsed by the upstream project.
+
+- Upstream: [NuvioMedia/NuvioDesktop](https://github.com/NuvioMedia/NuvioDesktop)
+- Fork: [Ryu2O77/Nuvio2o77](https://github.com/Ryu2O77/Nuvio2o77)
+- License: [GNU General Public License v3.0](./LICENSE)
