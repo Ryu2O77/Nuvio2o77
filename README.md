@@ -99,7 +99,6 @@ Checksums and release notes are on the [latest release](https://github.com/Ryu2O
 - **Nuvio2o77** settings category grouping all fork options.
 - Window title set to **Nuvio2o77**.
 - The About page shows the fork version and the upstream base version.
-- “¡Rayos!” replaces the original interjection.
 
 ## Feature availability
 
