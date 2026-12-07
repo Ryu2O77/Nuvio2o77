@@ -1338,12 +1338,22 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         }
         "animeUpscalerCycle" -> {
             val current = PlayerSettingsRepository.uiState.value
-            val lastIndex = AnimeUpscalerMode.entries.last().index
+            val modes = AnimeUpscalerMode.entries
+            val lastIndex = modes.last().index
+            val backwards = value < 0
             when {
                 !current.animeUpscalerEnabled -> {
-                    PlayerSettingsRepository.setAnimeUpscalerMode(AnimeUpscalerMode.FAST)
+                    PlayerSettingsRepository.setAnimeUpscalerMode(
+                        if (backwards) modes.last() else AnimeUpscalerMode.FAST,
+                    )
                     PlayerSettingsRepository.setAnimeUpscalerEnabled(true)
                 }
+                backwards && current.animeUpscalerMode.index > 0 -> {
+                    PlayerSettingsRepository.setAnimeUpscalerMode(
+                        AnimeUpscalerMode.fromIndex(current.animeUpscalerMode.index - 1),
+                    )
+                }
+                backwards -> PlayerSettingsRepository.setAnimeUpscalerEnabled(false)
                 current.animeUpscalerMode.index < lastIndex -> {
                     PlayerSettingsRepository.setAnimeUpscalerMode(
                         AnimeUpscalerMode.fromIndex(current.animeUpscalerMode.index + 1),

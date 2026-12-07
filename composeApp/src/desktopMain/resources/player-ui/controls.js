@@ -488,6 +488,11 @@ animeUpscalerButton.addEventListener("click", event => {
   event.stopPropagation();
   send("animeUpscalerCycle", 0);
 });
+animeUpscalerButton.addEventListener("contextmenu", event => {
+  event.preventDefault();
+  event.stopPropagation();
+  send("animeUpscalerCycle", -1);
+});
 const pipLockOverlay = document.getElementById("pipLockOverlay");
 const pipLockBadge = document.getElementById("pipLockBadge");
 const pipLockLabel = () => String(state.lockLabel || "Lock player controls").trim();
@@ -2941,7 +2946,7 @@ const renderChrome = () => {
   setVisible(submitIntroButton, Boolean(state.showSubmitIntro));
   setVisible(videoSettingsButton, Boolean(state.showVideoSettings));
   const animeOn = Boolean(state.animeUpscalerEnabled);
-  const animeHint = (state.animeUpscalerLabel || "Anime4K") + " - clic para cambiar de modo";
+  const animeHint = (state.animeUpscalerLabel || "Anime4K") + " - clic para cambiar de modo, clic derecho para volver";
   animeUpscalerButton.style.opacity = animeOn ? "1" : "0.55";
   animeUpscalerButton.style.background = animeOn ? "var(--theme-selected-surface)" : "";
   animeUpscalerButton.setAttribute("aria-label", animeHint);
