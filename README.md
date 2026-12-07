@@ -54,6 +54,8 @@ Checksums and release notes are on the [latest release](https://github.com/Ryu2O
 
 ## Feature tour
 
+Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuvio Desktop.
+
 ### 🎞️ Anime4K upscaling
 
 - Enable and switch modes from the player's **4K** button or from **Settings → Nuvio2o77**.
@@ -64,15 +66,12 @@ Checksums and release notes are on the [latest release](https://github.com/Ryu2O
 
 > Anime4K shaders are applied on Windows. On Linux the setting is visible, but the native bridge does not apply the shaders yet.
 
-### 💬 Subtitle studio
+### 💬 Subtitle tools
 
-- Custom subtitle overlay styling: text color, outline, background, shadow, font, size, position, and opacity.
-- SDH tag cleanup while preserving the original ASS/SSA styling where applicable.
 - Load a subtitle from a file with the dedicated player button.
 - **Drag and drop** subtitle files onto the player (Windows).
 - Subtitles render across the whole window and are not cropped on non-16:9 videos.
 - **SUBS** badge on directly playable streams: reads the file on demand and lists embedded languages, with a language filter.
-- On-screen subtitle delay adjustment.
 
 ### 🔎 Stream search
 
@@ -88,12 +87,6 @@ Checksums and release notes are on the [latest release](https://github.com/Ryu2O
 - Compact next-episode popup: hide the thumbnail, the title, or both separately.
 - Native player reuse when changing episodes (Windows).
 
-### ⚡ Playback and performance
-
-- **OpenGL** renderer enabled by default on Windows to avoid Direct3D hangs; configurable in **Settings → Advanced**.
-- Native player reuse and background prefetch keep episode changes fast.
-- Subtitles are drawn over the full window instead of being clipped to the video rectangle.
-
 ### 🎨 Fork experience
 
 - **Nuvio2o77** settings category grouping all fork options.
@@ -102,18 +95,18 @@ Checksums and release notes are on the [latest release](https://github.com/Ryu2O
 
 ## Feature availability
 
-| Feature | Windows | Linux |
+| Exclusive fork feature | Windows | Linux |
 |---|:---:|:---:|
 | Anime4K shaders | ✅ | ⚠️ Setting only |
-| Subtitle overlay styling | ✅ | ✅ |
 | Subtitle load from file | ✅ | ✅ |
 | Subtitle drag and drop | ✅ | ❌ |
+| Full-window subtitle rendering | ✅ | ✅ |
 | SUBS badge for embedded subtitles | ✅ | ✅ |
 | Continue Watching prefetch | ✅ | ✅ |
-| Next-episode prefetch and video cache | ✅ | ✅ |
+| Next-episode prefetch | ✅ | ✅ |
+| Next-episode video cache | ✅ | ✅ |
 | Compact next-episode popup | ✅ | ✅ |
 | Stream search by file name | ✅ | ✅ |
-| OpenGL renderer | ✅ | — |
 | Native player reuse on episode change | ✅ | — |
 
 ## Install
