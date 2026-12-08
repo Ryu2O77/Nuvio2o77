@@ -200,6 +200,8 @@ data class PlayerControlsState(
     val fetchSubtitlesLabel: String = "Tap to fetch subtitles",
     val downloadSubtitleLabel: String = "Download subtitle",
     val downloadCurrentSubtitleLabel: String = "Download current subtitle",
+    val downloadEmbeddedSubtitleLabel: String = "Download embedded subtitle (experimental, requires FFmpeg)",
+    val experimentalBadgeLabel: String = "EXP",
     val subtitleDelayLabel: String = "Subtitle Delay",
     val resetLabel: String = "Reset",
     val autoSyncLabel: String = "Auto Sync",
@@ -424,6 +426,9 @@ data class PlayerControlSubtitleOptionItem(
     val isSelected: Boolean = false,
     val isAutoSynced: Boolean = false,
     val isDownloadable: Boolean = false,
+    /** "addon" para subtítulos online y "embedded" para pistas integradas (experimental). */
+    val downloadKind: String = "",
+    val isExperimentalDownload: Boolean = false,
 )
 
 data class PlayerControlSubtitleCueItem(

@@ -1207,7 +1207,9 @@ const buildSubtitleDownloadButton = option => {
   button.className = "subtitle-download-button";
   button.setAttribute("role", "button");
   button.setAttribute("tabindex", "0");
-  const label = state.downloadSubtitleLabel || "Download subtitle";
+  const label = option.experimentalDownload
+    ? (state.downloadEmbeddedSubtitleLabel || "Download embedded subtitle (experimental, requires FFmpeg)")
+    : (state.downloadSubtitleLabel || "Download subtitle");
   button.setAttribute("aria-label", label);
   button.title = label;
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1219,7 +1221,7 @@ const buildSubtitleDownloadButton = option => {
   const trigger = event => {
     event.preventDefault();
     event.stopPropagation();
-    send("downloadAddonSubtitle", option.index);
+    send(option.downloadKind === "embedded" ? "downloadEmbeddedSubtitle" : "downloadAddonSubtitle", option.index);
   };
   button.addEventListener("click", trigger);
   button.addEventListener("keydown", event => {
@@ -1339,6 +1341,8 @@ const subtitleSelectionOptions = () => normalizeItems(state.subtitleOptionItems)
   selected: Boolean(item.isSelected),
   autoSynced: Boolean(item.isAutoSynced),
   isDownloadable: Boolean(item.isDownloadable),
+  downloadKind: item.downloadKind === "embedded" ? "embedded" : "addon",
+  experimentalDownload: Boolean(item.isExperimentalDownload),
   index: Number(item.index) || 0,
 }));
 
@@ -1441,6 +1445,13 @@ const appendSubtitleOptionRow = option => {
     badge.textContent = option.formatBadge;
     titleRow.appendChild(badge);
   }
+  if (option.experimentalDownload) {
+    const badge = document.createElement("span");
+    badge.className = "subtitle-format-chip subtitle-experimental-chip";
+    badge.textContent = state.experimentalBadgeLabel || "EXP";
+    badge.title = state.downloadEmbeddedSubtitleLabel || "Download embedded subtitle (experimental, requires FFmpeg)";
+    titleRow.appendChild(badge);
+  }
   copy.appendChild(titleRow);
   if (option.metadata) {
     const metadata = document.createElement("span");
@@ -1486,7 +1497,9 @@ const renderSubtitleSelectionRails = () => {
   }
   if (subtitleDownloadCurrent) {
     subtitleDownloadCurrent.hidden = !(selected && selected.isDownloadable);
-    const downloadCurrentLabel = state.downloadCurrentSubtitleLabel || "Download current subtitle";
+    const downloadCurrentLabel = selected && selected.experimentalDownload
+      ? (state.downloadEmbeddedSubtitleLabel || "Download embedded subtitle (experimental, requires FFmpeg)")
+      : (state.downloadCurrentSubtitleLabel || "Download current subtitle");
     subtitleDownloadCurrent.title = downloadCurrentLabel;
     subtitleDownloadCurrent.setAttribute("aria-label", downloadCurrentLabel);
   }
@@ -3476,7 +3489,7 @@ if (subtitleDownloadCurrent) {
     event.stopPropagation();
     const selected = selectedSubtitleOption(subtitleSelectionOptions());
     if (!selected || !selected.isDownloadable) return;
-    send("downloadAddonSubtitle", selected.index);
+    send(selected.downloadKind === "embedded" ? "downloadEmbeddedSubtitle" : "downloadAddonSubtitle", selected.index);
   });
 }
 subtitleDelayMinus.addEventListener("click", event => {

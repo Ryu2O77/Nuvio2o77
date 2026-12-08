@@ -486,6 +486,10 @@
     <string name="compose_player_subtitle_download_saved">Subtítulo descargado</string>
     <string name="compose_player_subtitle_download_failed">No se pudo descargar el subtítulo</string>
     <string name="compose_player_subtitle_download_offline">Sin conexión a internet</string>
+    <string name="compose_player_subtitle_download_requires_ffmpeg">No se encontró FFmpeg. Instálalo y asegúrate de que esté en el PATH; luego inténtalo de nuevo (función experimental)</string>
+    <string name="compose_player_subtitle_extracting">Extrayendo subtítulo integrado…</string>
+    <string name="compose_player_download_embedded_subtitle">Descargar subtítulo integrado (experimental, requiere FFmpeg)</string>
+    <string name="compose_player_experimental_badge">EXP</string>
     <string name="compose_player_airs_prefix">Se emite</string>
     <string name="compose_player_tba">Por confirmar</string>
     <string name="compose_player_tap_to_unlock">Toca para desbloquear</string>

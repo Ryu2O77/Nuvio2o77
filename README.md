@@ -73,6 +73,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 - Subtitles render across the whole window and are not cropped on non-16:9 videos.
 - **SUBS** badge on directly playable streams: reads the file on demand and lists embedded languages, with a language filter.
 - Download the current subtitle, or any online subtitle straight from the subtitle menu without applying it (desktop).
+- **Experimental:** download embedded text subtitles (SRT, ASS/SSA, WebVTT) from the subtitle menu. Desktop-only, text tracks only, and **FFmpeg is not bundled**: you install it yourself (see [Optional: FFmpeg](#optional-ffmpeg-for-embedded-subtitle-download)). Image subtitles (PGS, VobSub, DVB) are not supported.
 
 ### 🔎 Stream search
 
@@ -104,6 +105,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 | Full-window subtitle rendering | ✅ | ✅ |
 | SUBS badge for embedded subtitles | ✅ | ✅ |
 | Download subtitles from the menu | ✅ | ✅ |
+| Download embedded text subtitles (experimental, needs FFmpeg) | ✅ | ✅ |
 | Continue Watching prefetch | ✅ | ✅ |
 | Next-episode prefetch | ✅ | ✅ |
 | Next-episode video cache | ✅ | ✅ |
@@ -142,6 +144,32 @@ Without FUSE:
 ```bash
 ./Nuvio-Linux-x86_64-1.1.0.AppImage --appimage-extract-and-run
 ```
+
+### Optional: FFmpeg for embedded subtitle download
+
+Downloading embedded text subtitles is experimental and **does not ship FFmpeg**. Install it yourself; the app looks for it in this order:
+
+1. The `NUVIO_FFMPEG` environment variable (absolute path to the executable).
+2. The app folder: `ffmpeg.exe` (Windows) or `ffmpeg` next to the `Nuvio` executable.
+3. Your system `PATH`.
+4. Common install locations (WinGet, Chocolatey, `/usr/bin`, Homebrew, MacPorts, `C:\ffmpeg`, ...).
+
+Typical installs:
+
+```powershell
+# Windows (WinGet)
+winget install Gyan.FFmpeg
+```
+
+```bash
+# Ubuntu / Debian
+sudo apt install ffmpeg
+
+# macOS (Homebrew)
+brew install ffmpeg
+```
+
+After installing, open a new terminal (or restart the app) so the updated `PATH` is picked up. If FFmpeg is missing, the player shows a message instead of failing silently. Only text subtitles can be extracted; image subtitles (PGS, VobSub, DVB) need OCR and are not supported.
 
 ## Versioning
 

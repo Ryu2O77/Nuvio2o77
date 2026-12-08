@@ -503,6 +503,10 @@
     <string name="compose_player_subtitle_download_saved">Subtitle downloaded</string>
     <string name="compose_player_subtitle_download_failed">Could not download the subtitle</string>
     <string name="compose_player_subtitle_download_offline">No internet connection</string>
+    <string name="compose_player_subtitle_download_requires_ffmpeg">FFmpeg not found. Install it and make sure it is on PATH, then try again (experimental feature)</string>
+    <string name="compose_player_subtitle_extracting">Extracting embedded subtitle…</string>
+    <string name="compose_player_download_embedded_subtitle">Download embedded subtitle (experimental, requires FFmpeg)</string>
+    <string name="compose_player_experimental_badge">EXP</string>
     <string name="compose_player_airs_prefix">Airs</string>
     <string name="compose_player_tba">TBA</string>
     <string name="compose_player_tap_to_unlock">Tap to unlock</string>

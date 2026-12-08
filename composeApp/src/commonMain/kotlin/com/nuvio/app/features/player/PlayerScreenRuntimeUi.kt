@@ -398,6 +398,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         fetchSubtitlesLabel = stringResource(Res.string.compose_player_fetch_subtitles),
         downloadSubtitleLabel = stringResource(Res.string.compose_player_download_subtitle),
         downloadCurrentSubtitleLabel = stringResource(Res.string.compose_player_download_current_subtitle),
+        downloadEmbeddedSubtitleLabel = stringResource(Res.string.compose_player_download_embedded_subtitle),
+        experimentalBadgeLabel = stringResource(Res.string.compose_player_experimental_badge),
         subtitleDelayLabel = stringResource(Res.string.compose_player_subtitle_delay),
         resetLabel = stringResource(Res.string.compose_player_reset),
         autoSyncLabel = stringResource(Res.string.compose_player_auto_sync),
@@ -1236,6 +1238,10 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
             val addon = visibleAddonSubtitles.getOrNull(value.toInt()) ?: return true
             downloadAddonSubtitle(addon)
         }
+        "downloadEmbeddedSubtitle" -> {
+            val track = subtitleTracks.firstOrNull { it.index == value.toInt() } ?: return true
+            downloadEmbeddedSubtitle(track)
+        }
         "subtitleLoadLocalFile" -> {
             val path = pickSubtitleFile() ?: return true
             playerControlsLog.d { "subtitleLoadLocalFile ${playerControlLogContext()}" }
@@ -1963,6 +1969,9 @@ private fun PlayerScreenRuntime.buildPlayerControlSubtitleSelection(): PlayerCon
                     metadata = forcedLabel.takeIf { option.track.isForced }.orEmpty(),
                     formatBadge = option.track.formatBadge?.label.orEmpty(),
                     isSelected = option.id == selectedOptionId,
+                    isDownloadable = isDesktop && option.track.isEmbeddedTextSubtitle(),
+                    downloadKind = "embedded",
+                    isExperimentalDownload = isDesktop && option.track.isEmbeddedTextSubtitle(),
                 )
 
                 is SubtitleSelectionOption.Addon -> {
@@ -1981,6 +1990,7 @@ private fun PlayerScreenRuntime.buildPlayerControlSubtitleSelection(): PlayerCon
                         isSelected = option.id == selectedOptionId,
                         isAutoSynced = option.id == selectedOptionId && syncState == AutoSyncState.SYNCED,
                         isDownloadable = isDesktop && option.subtitle.isDownloadableHttpSubtitle(),
+                        downloadKind = "addon",
                     )
                 }
             }

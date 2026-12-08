@@ -1200,8 +1200,10 @@ internal class NativePlayerController(
         return mpvMediaInfo { name -> NativePlayerBridge.stringProperty(current, name).takeIf { it.isNotBlank() } }
     }
 
-    override fun getSubtitleTracks(): List<SubtitleTrack> =
-        decodeTracks { NativePlayerBridge.subtitleTracksJson(it) }.map { track ->
+    override fun getSubtitleTracks(): List<SubtitleTrack> {
+        val current = handle.takeIf { it != 0L } ?: return emptyList()
+        val externalIds = externalSubtitleTrackIds(current)
+        return decodeTracks { NativePlayerBridge.subtitleTracksJson(it) }.map { track ->
             SubtitleTrack(
                 index = track.index,
                 id = track.id,
@@ -1214,8 +1216,27 @@ internal class NativePlayerController(
                     trackId = track.id,
                 ),
                 formatBadge = subtitleFormatBadgeForCodec(track.codec),
+                isExternal = track.id.toIntOrNull()?.let(externalIds::contains) == true,
             )
         }
+    }
+
+    /** Ids de las pistas de subtítulo añadidas en tiempo de ejecución (sub-add). */
+    private fun externalSubtitleTrackIds(current: Long): Set<Int> {
+        val count = NativePlayerBridge.stringProperty(current, "track-list/count").toIntOrNull()
+            ?: return emptySet()
+        if (count <= 0) return emptySet()
+        val ids = mutableSetOf<Int>()
+        for (index in 0 until count) {
+            if (NativePlayerBridge.stringProperty(current, "track-list/$index/type") != "sub") continue
+            val external = NativePlayerBridge.stringProperty(current, "track-list/$index/external")
+            if (external != "yes" && external != "true") continue
+            NativePlayerBridge.stringProperty(current, "track-list/$index/id")
+                .toIntOrNull()
+                ?.let(ids::add)
+        }
+        return ids
+    }
 
     override fun applyAudioLanguagePreferences(languages: List<String>) {
         handle.takeIf { it != 0L }?.let { NativePlayerBridge.setAudioLanguages(it, languages.joinToString(",")) }
@@ -1688,6 +1709,10 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         appendJsonField("downloadSubtitleLabel", downloadSubtitleLabel)
         append(',')
         appendJsonField("downloadCurrentSubtitleLabel", downloadCurrentSubtitleLabel)
+        append(',')
+        appendJsonField("downloadEmbeddedSubtitleLabel", downloadEmbeddedSubtitleLabel)
+        append(',')
+        appendJsonField("experimentalBadgeLabel", experimentalBadgeLabel)
         append(',')
         appendJsonField("subtitleDelayLabel", subtitleDelayLabel)
         append(',')
@@ -2245,6 +2270,10 @@ private fun StringBuilder.appendSubtitleOptionItemJson(item: PlayerControlSubtit
     appendJsonField("isAutoSynced", item.isAutoSynced)
     append(',')
     appendJsonField("isDownloadable", item.isDownloadable)
+    append(',')
+    appendJsonField("downloadKind", item.downloadKind)
+    append(',')
+    appendJsonField("isExperimentalDownload", item.isExperimentalDownload)
     append('}')
 }
 

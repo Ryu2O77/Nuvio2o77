@@ -26,6 +26,8 @@ data class SubtitleTrack(
     val isSelected: Boolean = false,
     val isForced: Boolean = false,
     val formatBadge: SubtitleFormatBadge? = null,
+    /** true para pistas añadidas en tiempo de ejecución (sub-add), no integradas en el contenedor. */
+    val isExternal: Boolean = false,
 )
 
 enum class SubtitleFormatBadge(val label: String) {

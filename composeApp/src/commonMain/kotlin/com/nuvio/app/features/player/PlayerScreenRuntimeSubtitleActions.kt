@@ -12,7 +12,9 @@ import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_player_subtitle_download_failed
 import nuvio.composeapp.generated.resources.compose_player_subtitle_download_offline
+import nuvio.composeapp.generated.resources.compose_player_subtitle_download_requires_ffmpeg
 import nuvio.composeapp.generated.resources.compose_player_subtitle_download_saved
+import nuvio.composeapp.generated.resources.compose_player_subtitle_extracting
 import nuvio.composeapp.generated.resources.compose_player_subtitle_save_dialog_title
 import org.jetbrains.compose.resources.getString
 
@@ -178,5 +180,71 @@ internal fun PlayerScreenRuntime.downloadAddonSubtitle(subtitle: AddonSubtitle) 
                 NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_failed))
             },
         )
+    }
+}
+
+/**
+ * Extracción experimental de un subtítulo integrado (built-in) en el contenedor.
+ * Solo escritorio y solo pistas de texto; requiere FFmpeg disponible en el sistema
+ * o junto al ejecutable.
+ */
+internal fun PlayerScreenRuntime.downloadEmbeddedSubtitle(track: SubtitleTrack) {
+    if (!isDesktop || !track.isEmbeddedTextSubtitle()) return
+    val downloadId = "embedded:${track.index}"
+    if (downloadId in downloadingSubtitleIds) return
+    if (isNetworkOffline()) {
+        scope.launch {
+            NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_offline))
+        }
+        return
+    }
+    // Los torrents se reproducen desde el motor local ya resuelto.
+    val sourceUrl = (p2pResolvedSourceUrl ?: activeSourceUrl).trim()
+    if (sourceUrl.isBlank() || sourceUrl.startsWith("torrent", ignoreCase = true)) {
+        scope.launch {
+            NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_failed))
+        }
+        return
+    }
+    val headers = if (p2pResolvedSourceUrl != null) {
+        emptyMap()
+    } else {
+        sanitizePlaybackHeaders(activeSourceHeaders)
+    }
+    downloadingSubtitleIds = downloadingSubtitleIds + downloadId
+    scope.launch {
+        NuvioToastController.show(getString(Res.string.compose_player_subtitle_extracting))
+        val result = runCatching {
+            extractEmbeddedSubtitle(
+                sourceUrl = sourceUrl,
+                sourceHeaders = headers,
+                subtitleOrdinal = track.index,
+                preferredAss = track.formatBadge == SubtitleFormatBadge.ASS,
+            )
+        }.getOrElse { EmbeddedSubtitleExtractionResult.Failed(it.message) }
+        downloadingSubtitleIds = downloadingSubtitleIds - downloadId
+        when (result) {
+            is EmbeddedSubtitleExtractionResult.Success -> {
+                val saved = saveSubtitleFile(
+                    dialogTitle = getString(Res.string.compose_player_subtitle_save_dialog_title),
+                    defaultFileName = embeddedSubtitleDownloadFileName(
+                        sourceName = activeSourceFilename?.takeIf { it.isNotBlank() }
+                            ?: activeStreamTitle.orEmpty(),
+                        language = track.language,
+                        extension = result.extension,
+                    ),
+                    bytes = result.bytes,
+                )
+                if (saved) {
+                    NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_saved))
+                }
+            }
+
+            EmbeddedSubtitleExtractionResult.Unavailable ->
+                NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_requires_ffmpeg))
+
+            is EmbeddedSubtitleExtractionResult.Failed ->
+                NuvioToastController.show(getString(Res.string.compose_player_subtitle_download_failed))
+        }
     }
 }

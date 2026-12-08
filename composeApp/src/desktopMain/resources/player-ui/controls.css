@@ -3091,6 +3091,19 @@ button:disabled {
   color: color-mix(in srgb, var(--theme-on-accent) 90%, transparent);
 }
 
+.subtitle-experimental-chip {
+  padding: 2px 7px;
+  border: 1px dashed rgba(255, 214, 102, .55);
+  background: transparent;
+  color: rgba(255, 214, 102, .92);
+}
+
+.subtitle-option-row.selected .subtitle-experimental-chip {
+  border-color: color-mix(in srgb, var(--theme-on-accent) 45%, transparent);
+  background: transparent;
+  color: color-mix(in srgb, var(--theme-on-accent) 88%, transparent);
+}
+
 .subtitle-option-metadata,
 .audio-track-language {
   overflow: hidden;
