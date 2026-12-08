@@ -101,6 +101,7 @@ const subtitleSyncStatus = document.getElementById("subtitleSyncStatus");
 const subtitleLanguageRailTitle = document.getElementById("subtitleLanguageRailTitle");
 const subtitleOptionsRailTitle = document.getElementById("subtitleOptionsRailTitle");
 const subtitleLoadFile = document.getElementById("subtitleLoadFile");
+const subtitleDownloadCurrent = document.getElementById("subtitleDownloadCurrent");
 const subtitleStyleRail = document.getElementById("subtitleStyleRail");
 const subtitleStyleRailTitle = document.getElementById("subtitleStyleRailTitle");
 const addonSubtitleList = document.getElementById("addonSubtitleList");
@@ -1201,6 +1202,32 @@ const buildCheckIcon = () => {
   return svg;
 };
 
+const buildSubtitleDownloadButton = option => {
+  const button = document.createElement("span");
+  button.className = "subtitle-download-button";
+  button.setAttribute("role", "button");
+  button.setAttribute("tabindex", "0");
+  const label = state.downloadSubtitleLabel || "Download subtitle";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#icon-download");
+  svg.appendChild(use);
+  button.appendChild(svg);
+  const trigger = event => {
+    event.preventDefault();
+    event.stopPropagation();
+    send("downloadAddonSubtitle", option.index);
+  };
+  button.addEventListener("click", trigger);
+  button.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") trigger(event);
+  });
+  return button;
+};
+
 const appendEmptyTrackState = (container, label) => {
   const empty = document.createElement("div");
   empty.className = "track-empty";
@@ -1311,6 +1338,7 @@ const subtitleSelectionOptions = () => normalizeItems(state.subtitleOptionItems)
   formatBadge: String(item.formatBadge || ""),
   selected: Boolean(item.isSelected),
   autoSynced: Boolean(item.isAutoSynced),
+  isDownloadable: Boolean(item.isDownloadable),
   index: Number(item.index) || 0,
 }));
 
@@ -1421,6 +1449,7 @@ const appendSubtitleOptionRow = option => {
     copy.appendChild(metadata);
   }
   row.appendChild(copy);
+  if (option.isDownloadable) row.appendChild(buildSubtitleDownloadButton(option));
   row.appendChild(buildCheckIcon());
   addonSubtitleList.appendChild(row);
 };
@@ -1454,6 +1483,12 @@ const renderSubtitleSelectionRails = () => {
   }
   if (!pendingSubtitleOptionId && selected && selected.languageKey === activeSubtitleLanguageKey) {
     pendingSubtitleOptionId = selected.id;
+  }
+  if (subtitleDownloadCurrent) {
+    subtitleDownloadCurrent.hidden = !(selected && selected.isDownloadable);
+    const downloadCurrentLabel = state.downloadCurrentSubtitleLabel || "Download current subtitle";
+    subtitleDownloadCurrent.title = downloadCurrentLabel;
+    subtitleDownloadCurrent.setAttribute("aria-label", downloadCurrentLabel);
   }
   subtitleTrackList.textContent = "";
   languages.forEach(appendSubtitleLanguageRow);
@@ -3436,6 +3471,14 @@ subtitleLoadFile.addEventListener("click", event => {
   if (state.subtitleLoadFileEnabled === false) return;
   send("subtitleLoadLocalFile", 0);
 });
+if (subtitleDownloadCurrent) {
+  subtitleDownloadCurrent.addEventListener("click", event => {
+    event.stopPropagation();
+    const selected = selectedSubtitleOption(subtitleSelectionOptions());
+    if (!selected || !selected.isDownloadable) return;
+    send("downloadAddonSubtitle", selected.index);
+  });
+}
 subtitleDelayMinus.addEventListener("click", event => {
   event.stopPropagation();
   send("subtitleDelayDelta", -100);

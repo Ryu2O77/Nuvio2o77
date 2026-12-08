@@ -94,6 +94,8 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
+          version="$(grep -E '^VERSION_NAME=' composeApp/Configuration/DesktopVersion.properties | cut -d= -f2)"
+          appimage_name="Nuvio-Linux-x86_64-${version}.AppImage"
           ./gradlew \
             :composeApp:packageReleaseAppImage \
             -Pcompose.desktop.packaging.checkJdkVendor=false \
@@ -110,18 +112,18 @@ jobs:
             ls -la "${appimage_dir}" >&2 || true
             exit 1
           fi
-          cp "${appimages[0]}" ./Nuvio-Linux-x86_64.AppImage
-          chmod +x ./Nuvio-Linux-x86_64.AppImage
-          sha256sum ./Nuvio-Linux-x86_64.AppImage > ./Nuvio-Linux-x86_64.AppImage.sha256
-          ls -lh ./Nuvio-Linux-x86_64.AppImage
+          cp "${appimages[0]}" "./${appimage_name}"
+          chmod +x "./${appimage_name}"
+          sha256sum "./${appimage_name}" > "./${appimage_name}.sha256"
+          ls -lh "./${appimage_name}"
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v7
         with:
           name: nuvio-linux-fork-appimage
           path: |
-            Nuvio-Linux-x86_64.AppImage
-            Nuvio-Linux-x86_64.AppImage.sha256
+            Nuvio-Linux-x86_64-*.AppImage
+            Nuvio-Linux-x86_64-*.AppImage.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -136,6 +138,7 @@ jobs:
           upstream="$(grep -E '^UPSTREAM_VERSION_NAME=' composeApp/Configuration/DesktopVersion.properties | cut -d= -f2)"
           tag="v${version}"
           title="Nuvio2o77 v${version}"
+          appimage_name="Nuvio-Linux-x86_64-${version}.AppImage"
           notes="$(
             cat <<EOF
           ## Nuvio2o77 v${version} para Linux
@@ -146,8 +149,8 @@ jobs:
 
           ### Descarga
 
-          - \`Nuvio-Linux-x86_64.AppImage\`
-          - \`Nuvio-Linux-x86_64.AppImage.sha256\`
+          - \`${appimage_name}\`
+          - \`${appimage_name}.sha256\`
 
           ### Requisitos (Ubuntu/Debian y derivados)
 
@@ -159,14 +162,14 @@ jobs:
           ### Ejecución
 
           \`\`\`bash
-          chmod +x Nuvio-Linux-x86_64.AppImage
-          ./Nuvio-Linux-x86_64.AppImage
+          chmod +x ${appimage_name}
+          ./${appimage_name}
           \`\`\`
 
           Sin FUSE:
 
           \`\`\`bash
-          ./Nuvio-Linux-x86_64.AppImage --appimage-extract-and-run
+          ./${appimage_name} --appimage-extract-and-run
           \`\`\`
 
           ### Limitaciones conocidas en Linux
@@ -182,12 +185,12 @@ jobs:
           )"
           if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             echo "Release ${tag} already exists; uploading the asset to it."
-            gh release upload "${tag}" ./Nuvio-Linux-x86_64.AppImage ./Nuvio-Linux-x86_64.AppImage.sha256 \
+            gh release upload "${tag}" "./${appimage_name}" "./${appimage_name}.sha256" \
               --repo "${GITHUB_REPOSITORY}" --clobber
           else
             gh release create "${tag}" \
-              ./Nuvio-Linux-x86_64.AppImage \
-              ./Nuvio-Linux-x86_64.AppImage.sha256 \
+              "./${appimage_name}" \
+              "./${appimage_name}.sha256" \
               --repo "${GITHUB_REPOSITORY}" \
               --target "${GITHUB_SHA}" \
               --title "${title}" \

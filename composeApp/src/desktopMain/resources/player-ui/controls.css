@@ -2943,6 +2943,90 @@ button:disabled {
   padding: 9px 12px !important;
 }
 
+.subtitle-download-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, .62);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.subtitle-download-button:hover {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+}
+
+.subtitle-download-button:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+.subtitle-download-button svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.subtitle-option-row.selected .subtitle-download-button {
+  background: transparent;
+  color: color-mix(in srgb, var(--theme-on-accent) 82%, transparent);
+}
+
+.subtitle-option-row.selected .subtitle-download-button:hover {
+  background: rgba(255, 255, 255, .16);
+  color: var(--theme-on-accent);
+}
+
+.subtitle-rail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.subtitle-download-action {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--theme-text-secondary);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.subtitle-download-action:hover:not(:disabled) {
+  background: rgba(255, 255, 255, .13);
+  color: #fff;
+}
+
+.subtitle-download-action:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+.subtitle-download-action svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.subtitle-download-action[hidden] {
+  display: none;
+}
+
 .subtitle-option-copy {
   min-width: 0;
   display: flex;

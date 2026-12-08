@@ -99,6 +99,9 @@
     <symbol id="icon-check" viewBox="0 0 24 24">
       <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/>
     </symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24">
+      <path d="M19 9h-4V3H9v6H5l7 7 7-7ZM5 18v2h14v-2H5Z"/>
+    </symbol>
     <symbol id="icon-party" viewBox="0 0 24 24">
       <path d="M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V17c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91ZM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2Zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58C.48 14.9 0 15.62 0 16.43V17c0 .55.45 1 1 1h3.5v-1.61c0-.83.23-1.61.63-2.29ZM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2Zm4 3.43c0-.81-.48-1.53-1.22-1.85-.85-.37-1.79-.58-2.78-.58-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H23c.55 0 1-.45 1-1v-.57ZM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3Z"/>
     </symbol>
@@ -309,7 +312,12 @@
               <div class="track-list" id="subtitleTrackList"></div>
             </section>
             <section class="subtitle-rail subtitle-options-rail">
-              <div class="subtitle-rail-title" id="subtitleOptionsRailTitle">Subtitles</div>
+              <div class="subtitle-rail-heading">
+                <div class="subtitle-rail-title" id="subtitleOptionsRailTitle">Subtitles</div>
+                <button class="subtitle-download-action" id="subtitleDownloadCurrent" type="button" aria-label="Download current subtitle" title="Download current subtitle" hidden>
+                  <svg aria-hidden="true"><use href="#icon-download"></use></svg>
+                </button>
+              </div>
               <button class="panel-button" id="subtitleLoadFile" type="button">Cargar archivo...</button>
               <div class="track-list" id="addonSubtitleList"></div>
             </section>

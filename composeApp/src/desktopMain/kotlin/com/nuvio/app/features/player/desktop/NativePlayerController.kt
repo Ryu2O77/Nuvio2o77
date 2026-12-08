@@ -1685,6 +1685,10 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         append(',')
         appendJsonField("fetchSubtitlesLabel", fetchSubtitlesLabel)
         append(',')
+        appendJsonField("downloadSubtitleLabel", downloadSubtitleLabel)
+        append(',')
+        appendJsonField("downloadCurrentSubtitleLabel", downloadCurrentSubtitleLabel)
+        append(',')
         appendJsonField("subtitleDelayLabel", subtitleDelayLabel)
         append(',')
         ForkSettingsRepository.ensureLoaded()
@@ -2239,6 +2243,8 @@ private fun StringBuilder.appendSubtitleOptionItemJson(item: PlayerControlSubtit
     appendJsonField("isSelected", item.isSelected)
     append(',')
     appendJsonField("isAutoSynced", item.isAutoSynced)
+    append(',')
+    appendJsonField("isDownloadable", item.isDownloadable)
     append('}')
 }
 

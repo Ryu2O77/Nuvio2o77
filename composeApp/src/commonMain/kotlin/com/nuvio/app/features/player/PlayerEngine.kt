@@ -198,6 +198,8 @@ data class PlayerControlsState(
     val forcedLabel: String = "Forced",
     val noneLabel: String = "None",
     val fetchSubtitlesLabel: String = "Tap to fetch subtitles",
+    val downloadSubtitleLabel: String = "Download subtitle",
+    val downloadCurrentSubtitleLabel: String = "Download current subtitle",
     val subtitleDelayLabel: String = "Subtitle Delay",
     val resetLabel: String = "Reset",
     val autoSyncLabel: String = "Auto Sync",
@@ -421,6 +423,7 @@ data class PlayerControlSubtitleOptionItem(
     val formatBadge: String = "",
     val isSelected: Boolean = false,
     val isAutoSynced: Boolean = false,
+    val isDownloadable: Boolean = false,
 )
 
 data class PlayerControlSubtitleCueItem(

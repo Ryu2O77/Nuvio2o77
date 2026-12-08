@@ -396,6 +396,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         forcedLabel = stringResource(Res.string.settings_playback_option_forced),
         noneLabel = stringResource(Res.string.compose_player_none),
         fetchSubtitlesLabel = stringResource(Res.string.compose_player_fetch_subtitles),
+        downloadSubtitleLabel = stringResource(Res.string.compose_player_download_subtitle),
+        downloadCurrentSubtitleLabel = stringResource(Res.string.compose_player_download_current_subtitle),
         subtitleDelayLabel = stringResource(Res.string.compose_player_subtitle_delay),
         resetLabel = stringResource(Res.string.compose_player_reset),
         autoSyncLabel = stringResource(Res.string.compose_player_auto_sync),
@@ -1230,6 +1232,10 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
             persistAddonSubtitlePreference(addon)
             attachSelectedAddonSubtitleWithAutoSync(addon.url)
         }
+        "downloadAddonSubtitle" -> {
+            val addon = visibleAddonSubtitles.getOrNull(value.toInt()) ?: return true
+            downloadAddonSubtitle(addon)
+        }
         "subtitleLoadLocalFile" -> {
             val path = pickSubtitleFile() ?: return true
             playerControlsLog.d { "subtitleLoadLocalFile ${playerControlLogContext()}" }
@@ -1974,6 +1980,7 @@ private fun PlayerScreenRuntime.buildPlayerControlSubtitleSelection(): PlayerCon
                         formatBadge = option.subtitle.formatBadge?.label.orEmpty(),
                         isSelected = option.id == selectedOptionId,
                         isAutoSynced = option.id == selectedOptionId && syncState == AutoSyncState.SYNCED,
+                        isDownloadable = isDesktop && option.subtitle.isDownloadableHttpSubtitle(),
                     )
                 }
             }
