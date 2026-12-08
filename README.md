@@ -19,7 +19,7 @@ This Fork was made with AI for personal use.
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/fork%20version-1.1.1-blue?style=flat-square" alt="Fork version 1.1.1" />
+    <img src="https://img.shields.io/badge/fork%20version-1.1.2-blue?style=flat-square" alt="Fork version 1.1.2" />
     <img src="https://img.shields.io/badge/upstream-0.1.41--alpha-8957e5?style=flat-square" alt="Upstream base 0.1.41-alpha" />
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6?style=flat-square" alt="Windows and Linux" />
     <img src="https://img.shields.io/badge/license-GPLv3-orange?style=flat-square" alt="GPLv3" />
@@ -47,8 +47,8 @@ This Fork was made with AI for personal use.
 
 | Platform | Package | Direct download |
 |---|---|---|
-| **Windows x64** | MSI installer | [Nuvio-Windows-x64-1.1.1.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.1/Nuvio-Windows-x64-1.1.1.msi) |
-| **Linux x86_64** | AppImage | [Nuvio-Linux-x86_64-1.1.1.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.1/Nuvio-Linux-x86_64-1.1.1.AppImage) |
+| **Windows x64** | MSI installer | [Nuvio2o77-Windows-x64-1.1.2.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.2/Nuvio2o77-Windows-x64-1.1.2.msi) |
+| **Linux x86_64** | AppImage | [Nuvio2o77-Linux-x86_64-1.1.2.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.2/Nuvio2o77-Linux-x86_64-1.1.2.AppImage) |
 
 Checksums and release notes are on the [latest release](https://github.com/Ryu2O77/Nuvio2o77/releases/latest).
 
@@ -93,6 +93,8 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 
 - **Nuvio2o77** settings category grouping all fork options.
 - Window title set to **Nuvio2o77**.
+- Own Windows installer identity: installs to `C:\Program Files\Nuvio2o77` and can coexist with upstream Nuvio.
+- Desktop updates come from this fork's GitHub releases, not upstream.
 - The About page shows the fork version and the upstream base version.
 
 ## Feature availability
@@ -118,8 +120,12 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 ### Windows
 
 1. Download the MSI and run it.
-2. Follow the installer, then open **Nuvio** from the Start menu.
+2. Follow the installer, then open **Nuvio2o77** from the Start menu.
 3. Microsoft Edge WebView2 Runtime is required (included in Windows 11).
+
+Nuvio2o77 installs to its own folder, `C:\Program Files\Nuvio2o77`, with its own Start menu entry and upgrade identity. It can coexist with upstream Nuvio Desktop and never upgrades or replaces it.
+
+Settings and library data stay in the shared `%APPDATA%\Nuvio` profile so existing downloads and preferences are not duplicated.
 
 The MSI is not code-signed, so SmartScreen may warn you. Choose **More info → Run anyway**.
 
@@ -135,14 +141,14 @@ sudo apt install libmpv2 libwebkit2gtk-4.1-0 libxcomposite1 libxext6 \
 Run the AppImage:
 
 ```bash
-chmod +x Nuvio-Linux-x86_64-1.1.1.AppImage
-./Nuvio-Linux-x86_64-1.1.1.AppImage
+chmod +x Nuvio2o77-Linux-x86_64-1.1.2.AppImage
+./Nuvio2o77-Linux-x86_64-1.1.2.AppImage
 ```
 
 Without FUSE:
 
 ```bash
-./Nuvio-Linux-x86_64-1.1.1.AppImage --appimage-extract-and-run
+./Nuvio2o77-Linux-x86_64-1.1.2.AppImage --appimage-extract-and-run
 ```
 
 ### Optional: FFmpeg for embedded subtitle download
@@ -176,12 +182,12 @@ After installing, open a new terminal (or restart the app) so the updated `PATH`
 Nuvio2o77 uses its own `MAJOR.MINOR.PATCH` version, independent of upstream:
 
 - `composeApp/Configuration/DesktopVersion.properties` stores `VERSION_NAME`, `VERSION_CODE`, and `UPSTREAM_VERSION_NAME`.
-- Release titles use the fork version, for example **Nuvio2o77 v1.1.1**.
+- Release titles use the fork version, for example **Nuvio2o77 v1.1.2**.
 - Release descriptions state the upstream base, for example **Nuvio Desktop 0.1.41-alpha**.
-- Windows and Linux share the same tag (`v1.1.1`) so both packages belong to the same fork version.
+- Windows and Linux share the same tag (`v1.1.2`) so both packages belong to the same fork version.
 - When a new upstream version is merged, update `UPSTREAM_VERSION_NAME` and bump the fork version according to the scope of the changes.
 
-**Current release:** fork `1.1.1`, based on upstream `0.1.41-alpha`.
+**Current release:** fork `1.1.2`, based on upstream `0.1.41-alpha`.
 
 ## Build from source
 
