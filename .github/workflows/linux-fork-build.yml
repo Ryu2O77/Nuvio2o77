@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           chmod +x ./gradlew
           version="$(grep -E '^VERSION_NAME=' composeApp/Configuration/DesktopVersion.properties | cut -d= -f2)"
-          appimage_name="Nuvio-Linux-x86_64-${version}.AppImage"
+          appimage_name="Nuvio2o77-Linux-x86_64-${version}.AppImage"
           ./gradlew \
             :composeApp:packageReleaseAppImage \
             -Pcompose.desktop.packaging.checkJdkVendor=false \
@@ -122,8 +122,8 @@ jobs:
         with:
           name: nuvio-linux-fork-appimage
           path: |
-            Nuvio-Linux-x86_64-*.AppImage
-            Nuvio-Linux-x86_64-*.AppImage.sha256
+            Nuvio2o77-Linux-x86_64-*.AppImage
+            Nuvio2o77-Linux-x86_64-*.AppImage.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -138,7 +138,7 @@ jobs:
           upstream="$(grep -E '^UPSTREAM_VERSION_NAME=' composeApp/Configuration/DesktopVersion.properties | cut -d= -f2)"
           tag="v${version}"
           title="Nuvio2o77 v${version}"
-          appimage_name="Nuvio-Linux-x86_64-${version}.AppImage"
+          appimage_name="Nuvio2o77-Linux-x86_64-${version}.AppImage"
           notes="$(
             cat <<EOF
           ## Nuvio2o77 v${version} para Linux

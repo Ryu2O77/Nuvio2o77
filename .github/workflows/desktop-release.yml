@@ -326,7 +326,7 @@ jobs:
           MACOS_ARCH: ${{ matrix.arch }}
           RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
         run: |
-          dmg_path="composeApp/build/compose/release-dmgs/Nuvio-macOS-${MACOS_ARCH}-${RELEASE_VERSION}.dmg"
+          dmg_path="composeApp/build/compose/release-dmgs/Nuvio2o77-macOS-${MACOS_ARCH}-${RELEASE_VERSION}.dmg"
           if [[ ! -f "${dmg_path}" ]]; then
             echo "Expected DMG was not produced: ${dmg_path}" >&2
             exit 1
@@ -341,7 +341,7 @@ jobs:
           MACOS_ARCH: ${{ matrix.arch }}
           RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
         run: |
-          dmg_path="composeApp/build/compose/release-dmgs/Nuvio-macOS-${MACOS_ARCH}-${RELEASE_VERSION}.dmg"
+          dmg_path="composeApp/build/compose/release-dmgs/Nuvio2o77-macOS-${MACOS_ARCH}-${RELEASE_VERSION}.dmg"
           if [[ ! -f "${dmg_path}" ]]; then
             echo "Expected DMG was not produced: ${dmg_path}" >&2
             exit 1
@@ -355,7 +355,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: nuvio-desktop-${{ needs.metadata.outputs.version }}-macos-${{ matrix.arch }}
-          path: composeApp/build/compose/release-dmgs/Nuvio-macOS-${{ matrix.arch }}-${{ needs.metadata.outputs.version }}.dmg
+          path: composeApp/build/compose/release-dmgs/Nuvio2o77-macOS-${{ matrix.arch }}-${{ needs.metadata.outputs.version }}.dmg
           if-no-files-found: error
           retention-days: 14
 
@@ -478,7 +478,7 @@ jobs:
         env:
           RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
         run: |
-          $msiRelativePath = "composeApp\build\compose\release-msis\Nuvio-Windows-x64-$env:RELEASE_VERSION.msi"
+          $msiRelativePath = "composeApp\build\compose\release-msis\Nuvio2o77-Windows-x64-$env:RELEASE_VERSION.msi"
           if (-not (Test-Path $msiRelativePath)) {
             throw "Expected MSI was not produced: $msiRelativePath"
           }
@@ -541,13 +541,13 @@ jobs:
             throw "The extracted MSI does not contain the bundled Java runtime."
           }
 
-          $manifestPath = "composeApp\build\compose\release-msis\Nuvio-Windows-x64-$env:RELEASE_VERSION-contents.txt"
+          $manifestPath = "composeApp\build\compose\release-msis\Nuvio2o77-Windows-x64-$env:RELEASE_VERSION-contents.txt"
           $extractedFiles = Get-ChildItem $extractDir -Recurse -File | Sort-Object FullName
           $nativeEntries = $jarEntries `
             | Where-Object { $_ -like "native/windows/*" } `
             | Sort-Object
           $manifest = [Collections.Generic.List[string]]::new()
-          $manifest.Add("MSI=Nuvio-Windows-x64-$env:RELEASE_VERSION.msi")
+          $manifest.Add("MSI=Nuvio2o77-Windows-x64-$env:RELEASE_VERSION.msi")
           $manifest.Add("MSI_SHA256=$((Get-FileHash $msiPath -Algorithm SHA256).Hash.ToLowerInvariant())")
           $manifest.Add("MSI_SIGNATURE_STATUS=$((Get-AuthenticodeSignature $msiPath).Status)")
           $manifest.Add("EXTRACTED_FILE_COUNT=$($extractedFiles.Count)")
@@ -574,8 +574,8 @@ jobs:
         with:
           name: nuvio-desktop-${{ needs.metadata.outputs.version }}-windows-x64
           path: |
-            composeApp/build/compose/release-msis/Nuvio-Windows-x64-${{ needs.metadata.outputs.version }}.msi
-            composeApp/build/compose/release-msis/Nuvio-Windows-x64-${{ needs.metadata.outputs.version }}-contents.txt
+            composeApp/build/compose/release-msis/Nuvio2o77-Windows-x64-${{ needs.metadata.outputs.version }}.msi
+            composeApp/build/compose/release-msis/Nuvio2o77-Windows-x64-${{ needs.metadata.outputs.version }}-contents.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -691,13 +691,13 @@ jobs:
           sed -i "s|\${app_root}|${app_root}|g" flatpak/nuvio-flatpak.yml
           
           flatpak-builder --repo=flatpak-repo --force-clean flatpak-build flatpak/nuvio-flatpak.yml
-          flatpak build-bundle flatpak-repo "Nuvio-Linux-x86_64-${RELEASE_VERSION}.flatpak" com.nuvio.media.desktop
+          flatpak build-bundle flatpak-repo "Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.flatpak" com.nuvio.media.desktop
 
       - name: Verify Flatpak
         shell: bash
         run: |
           set -euo pipefail
-          flatpak_path="Nuvio-Linux-x86_64-${RELEASE_VERSION}.flatpak"
+          flatpak_path="Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.flatpak"
           if [[ ! -f "${flatpak_path}" ]]; then
             echo "Expected Flatpak bundle was not produced: ${flatpak_path}" >&2
             exit 1
@@ -708,7 +708,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: nuvio-desktop-${{ needs.metadata.outputs.version }}-linux-flatpak
-          path: Nuvio-Linux-x86_64-${{ needs.metadata.outputs.version }}.flatpak
+          path: Nuvio2o77-Linux-x86_64-${{ needs.metadata.outputs.version }}.flatpak
           if-no-files-found: error
           retention-days: 14
 
@@ -773,13 +773,13 @@ jobs:
             exit 1
           fi
 
-          cp "${debs[0]}" "Nuvio-Linux-x86_64-${RELEASE_VERSION}.deb"
+          cp "${debs[0]}" "Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.deb"
 
       - name: Verify DEB
         shell: bash
         run: |
           set -euo pipefail
-          deb_path="Nuvio-Linux-x86_64-${RELEASE_VERSION}.deb"
+          deb_path="Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.deb"
           if [[ ! -f "${deb_path}" ]]; then
             echo "Expected DEB package was not produced: ${deb_path}" >&2
             exit 1
@@ -791,7 +791,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: nuvio-desktop-${{ needs.metadata.outputs.version }}-linux-deb
-          path: Nuvio-Linux-x86_64-${{ needs.metadata.outputs.version }}.deb
+          path: Nuvio2o77-Linux-x86_64-${{ needs.metadata.outputs.version }}.deb
           if-no-files-found: error
           retention-days: 14
 
@@ -856,13 +856,13 @@ jobs:
             exit 1
           fi
 
-          cp "${rpms[0]}" "Nuvio-Linux-x86_64-${RELEASE_VERSION}.rpm"
+          cp "${rpms[0]}" "Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.rpm"
 
       - name: Verify RPM
         shell: bash
         run: |
           set -euo pipefail
-          rpm_path="Nuvio-Linux-x86_64-${RELEASE_VERSION}.rpm"
+          rpm_path="Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.rpm"
           if [[ ! -f "${rpm_path}" ]]; then
             echo "Expected RPM package was not produced: ${rpm_path}" >&2
             exit 1
@@ -874,7 +874,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: nuvio-desktop-${{ needs.metadata.outputs.version }}-linux-rpm
-          path: Nuvio-Linux-x86_64-${{ needs.metadata.outputs.version }}.rpm
+          path: Nuvio2o77-Linux-x86_64-${{ needs.metadata.outputs.version }}.rpm
           if-no-files-found: error
           retention-days: 14
 
@@ -936,10 +936,10 @@ jobs:
 
           repo_owner="${GITHUB_REPOSITORY%%/*}"
           repo_name="${GITHUB_REPOSITORY#*/}"
-          update_information="gh-releases-zsync|${repo_owner}|${repo_name}|latest|Nuvio-Linux-x86_64-*.AppImage.zsync"
+          update_information="gh-releases-zsync|${repo_owner}|${repo_name}|latest|Nuvio2o77-Linux-x86_64-*.AppImage.zsync"
 
           export APPIMAGETOOL="${appimagetool_path}"
-          export APPIMAGE_WEBSITE_URL="https://github.com/NuvioMedia/NuvioDesktop"
+          export APPIMAGE_WEBSITE_URL="https://github.com/${GITHUB_REPOSITORY}"
 
           if [[ "${{ inputs.mode }}" == "publish" ]]; then
             export UPDATE_INFORMATION="${update_information}"
@@ -961,24 +961,24 @@ jobs:
             exit 1
           fi
 
-          appimage_path="${appimage_dir}/Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage"
+          appimage_path="${appimage_dir}/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage"
           if [[ ! -f "${appimage_path}" ]]; then
             echo "Expected AppImage artifact was not produced: ${appimage_path}" >&2
             find "${appimage_dir}" -maxdepth 4 -type f | sort >&2 || true
             exit 1
           fi
 
-          cp "${appimage_path}" "Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage"
-          chmod +x "Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage"
+          cp "${appimage_path}" "Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage"
+          chmod +x "Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage"
 
-          zsyncmake "Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage"
+          zsyncmake "Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage"
 
       - name: Verify AppImage
         shell: bash
         run: |
           set -euo pipefail
-          appimage_path="Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage"
-          zsync_path="Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage.zsync"
+          appimage_path="Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage"
+          zsync_path="Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage.zsync"
           if [[ ! -f "${appimage_path}" ]]; then
             echo "Expected AppImage package was not produced: ${appimage_path}" >&2
             exit 1
@@ -1010,8 +1010,8 @@ jobs:
         with:
           name: nuvio-desktop-${{ needs.metadata.outputs.version }}-linux-appimage
           path: |
-            Nuvio-Linux-x86_64-${{ needs.metadata.outputs.version }}.AppImage
-            Nuvio-Linux-x86_64-${{ needs.metadata.outputs.version }}.AppImage.zsync
+            Nuvio2o77-Linux-x86_64-${{ needs.metadata.outputs.version }}.AppImage
+            Nuvio2o77-Linux-x86_64-${{ needs.metadata.outputs.version }}.AppImage.zsync
           if-no-files-found: error
           retention-days: 14
 
@@ -1045,14 +1045,14 @@ jobs:
       - name: Create checksums
         run: |
           release_assets=(
-            "release/Nuvio-macOS-arm64-${RELEASE_VERSION}.dmg"
-            "release/Nuvio-macOS-x86_64-${RELEASE_VERSION}.dmg"
-            "release/Nuvio-Windows-x64-${RELEASE_VERSION}.msi"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.flatpak"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.deb"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.rpm"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage.zsync"
+            "release/Nuvio2o77-macOS-arm64-${RELEASE_VERSION}.dmg"
+            "release/Nuvio2o77-macOS-x86_64-${RELEASE_VERSION}.dmg"
+            "release/Nuvio2o77-Windows-x64-${RELEASE_VERSION}.msi"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.flatpak"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.deb"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.rpm"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage.zsync"
           )
           if [[ ! -s release/release-notes.md ]]; then
             echo "Release notes are missing." >&2
@@ -1074,14 +1074,14 @@ jobs:
       - name: Create GitHub release
         run: |
           release_assets=(
-            "release/Nuvio-macOS-arm64-${RELEASE_VERSION}.dmg"
-            "release/Nuvio-macOS-x86_64-${RELEASE_VERSION}.dmg"
-            "release/Nuvio-Windows-x64-${RELEASE_VERSION}.msi"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.flatpak"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.deb"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.rpm"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage"
-            "release/Nuvio-Linux-x86_64-${RELEASE_VERSION}.AppImage.zsync"
+            "release/Nuvio2o77-macOS-arm64-${RELEASE_VERSION}.dmg"
+            "release/Nuvio2o77-macOS-x86_64-${RELEASE_VERSION}.dmg"
+            "release/Nuvio2o77-Windows-x64-${RELEASE_VERSION}.msi"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.flatpak"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.deb"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.rpm"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage"
+            "release/Nuvio2o77-Linux-x86_64-${RELEASE_VERSION}.AppImage.zsync"
             "release/SHA256SUMS.txt"
           )
           release_args=(
