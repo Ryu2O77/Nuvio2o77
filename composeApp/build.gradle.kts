@@ -1458,7 +1458,7 @@ tasks.withType<AbstractJPackageTask>()
 
 val prepareLinuxJpackageResources = tasks.register<Sync>("prepareLinuxJpackageResources") {
     from("src/desktopMain/resources/icons/nuvio-app-icon-transparent.png")
-    rename { "Nuvio.png" }
+    rename { "Nuvio2o77.png" }
     into(layout.buildDirectory.dir("generated/linux-jpackage-resources"))
 }
 

@@ -50,6 +50,8 @@ if [[ ! -d "$app_root" ]]; then
     exit 1
 fi
 
+app_name="$(basename "$app_root")"
+
 if [[ ! -x "$appimagetool_path" ]]; then
     echo "appimagetool is not executable: $appimagetool_path" >&2
     exit 1
@@ -65,7 +67,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-app_dir="$work_dir/Nuvio.AppDir"
+app_dir="$work_dir/${app_name}.AppDir"
 mkdir -p "$app_dir"
 cp -a "$app_root"/. "$app_dir/"
 
@@ -78,7 +80,7 @@ if [[ -n "$update_information" ]]; then
     printf 'X-AppImage-UpdateInformation=%s\n' "$update_information" >> "$desktop_file"
 fi
 
-icon_source="$app_dir/lib/Nuvio.png"
+icon_source="$app_dir/lib/${app_name}.png"
 if [[ ! -f "$icon_source" ]]; then
     echo "Expected AppImage icon at $icon_source" >&2
     exit 1
@@ -90,12 +92,16 @@ cat > "$app_dir/AppRun" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-executable_path="$here/bin/Nuvio"
+executable_path="$here/bin/__NUVIO_APP_NAME__"
 if [[ ! -x "$executable_path" ]]; then
-    executable_path="$here/bin/nuvio"
+    executable_path="$here/bin/__NUVIO_APP_NAME_LOWER__"
 fi
 exec "$executable_path" "$@"
 EOF
+sed -i \
+    -e "s|__NUVIO_APP_NAME__|${app_name}|g" \
+    -e "s|__NUVIO_APP_NAME_LOWER__|${app_name,,}|g" \
+    "$app_dir/AppRun"
 chmod +x "$app_dir/AppRun"
 
 mkdir -p "$(dirname "$output_appimage")"
