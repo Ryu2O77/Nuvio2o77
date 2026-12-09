@@ -19,7 +19,7 @@ This Fork was made with AI for personal use.
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/fork%20version-1.1.2-blue?style=flat-square" alt="Fork version 1.1.2" />
+    <img src="https://img.shields.io/badge/fork%20version-1.1.3-blue?style=flat-square" alt="Fork version 1.1.3" />
     <img src="https://img.shields.io/badge/upstream-0.1.41--alpha-8957e5?style=flat-square" alt="Upstream base 0.1.41-alpha" />
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6?style=flat-square" alt="Windows and Linux" />
     <img src="https://img.shields.io/badge/license-GPLv3-orange?style=flat-square" alt="GPLv3" />
@@ -47,8 +47,8 @@ This Fork was made with AI for personal use.
 
 | Platform | Package | Direct download |
 |---|---|---|
-| **Windows x64** | MSI installer | [Nuvio2o77-Windows-x64-1.1.2.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.2/Nuvio2o77-Windows-x64-1.1.2.msi) |
-| **Linux x86_64** | AppImage | [Nuvio2o77-Linux-x86_64-1.1.2.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.2/Nuvio2o77-Linux-x86_64-1.1.2.AppImage) |
+| **Windows x64** | MSI installer | [Nuvio2o77-Windows-x64-1.1.3.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.3/Nuvio2o77-Windows-x64-1.1.3.msi) |
+| **Linux x86_64** | AppImage | [Nuvio2o77-Linux-x86_64-1.1.3.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.3/Nuvio2o77-Linux-x86_64-1.1.3.AppImage) |
 
 Checksums and release notes are on the [latest release](https://github.com/Ryu2O77/Nuvio2o77/releases/latest).
 
@@ -92,6 +92,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 ### 🎨 Fork experience
 
 - **Nuvio2o77** settings category grouping all fork options.
+- **Copper logo by default:** app icon and in-app wordmark use the copper palette so the fork is easy to tell apart; the purple *Original* icon stays available in Settings → Appearance.
 - Window title set to **Nuvio2o77**.
 - Own Windows installer identity: installs to `C:\Program Files\Nuvio2o77` and can coexist with upstream Nuvio.
 - Desktop updates come from this fork's GitHub releases, not upstream.
@@ -141,14 +142,14 @@ sudo apt install libmpv2 libwebkit2gtk-4.1-0 libxcomposite1 libxext6 \
 Run the AppImage:
 
 ```bash
-chmod +x Nuvio2o77-Linux-x86_64-1.1.2.AppImage
-./Nuvio2o77-Linux-x86_64-1.1.2.AppImage
+chmod +x Nuvio2o77-Linux-x86_64-1.1.3.AppImage
+./Nuvio2o77-Linux-x86_64-1.1.3.AppImage
 ```
 
 Without FUSE:
 
 ```bash
-./Nuvio2o77-Linux-x86_64-1.1.2.AppImage --appimage-extract-and-run
+./Nuvio2o77-Linux-x86_64-1.1.3.AppImage --appimage-extract-and-run
 ```
 
 ### Optional: FFmpeg for embedded subtitle download
@@ -182,12 +183,12 @@ After installing, open a new terminal (or restart the app) so the updated `PATH`
 Nuvio2o77 uses its own `MAJOR.MINOR.PATCH` version, independent of upstream:
 
 - `composeApp/Configuration/DesktopVersion.properties` stores `VERSION_NAME`, `VERSION_CODE`, and `UPSTREAM_VERSION_NAME`.
-- Release titles use the fork version, for example **Nuvio2o77 v1.1.2**.
+- Release titles use the fork version, for example **Nuvio2o77 v1.1.3**.
 - Release descriptions state the upstream base, for example **Nuvio Desktop 0.1.41-alpha**.
-- Windows and Linux share the same tag (`v1.1.2`) so both packages belong to the same fork version.
+- Windows and Linux share the same tag (`v1.1.3`) so both packages belong to the same fork version.
 - When a new upstream version is merged, update `UPSTREAM_VERSION_NAME` and bump the fork version according to the scope of the changes.
 
-**Current release:** fork `1.1.2`, based on upstream `0.1.41-alpha`.
+**Current release:** fork `1.1.3`, based on upstream `0.1.41-alpha`.
 
 ## Build from source
 
