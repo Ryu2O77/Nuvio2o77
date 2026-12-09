@@ -524,6 +524,97 @@ void focusOverlay(Player *player) {
     }
 }
 
+static std::string decodeBase64(const std::string &input) {
+    std::string output;
+    output.reserve(input.size() * 3 / 4 + 4);
+    int value = 0;
+    int bits = -8;
+    for (unsigned char ch : input) {
+        int digit;
+        if (ch >= 'A' && ch <= 'Z') {
+            digit = ch - 'A';
+        } else if (ch >= 'a' && ch <= 'z') {
+            digit = ch - 'a' + 26;
+        } else if (ch >= '0' && ch <= '9') {
+            digit = ch - '0' + 52;
+        } else if (ch == '+') {
+            digit = 62;
+        } else if (ch == '/') {
+            digit = 63;
+        } else if (ch == '=') {
+            break;
+        } else {
+            continue;
+        }
+        value = (value << 6) + digit;
+        bits += 6;
+        if (bits >= 0) {
+            output.push_back(static_cast<char>((value >> bits) & 0xFF));
+            bits -= 8;
+        }
+    }
+    return output;
+}
+
+// Subtitulo arrastrado sobre el reproductor: la pagina manda el contenido en
+// base64 porque WebKit no expone la ruta del archivo. Se guarda en la cache del
+// usuario con el mismo nombre y se carga en mpv, igual que en Windows.
+static bool addDroppedSubtitle(Player *player, const std::string &name, const std::string &encodedData) {
+    if (!player || !player->mpv) return false;
+    std::string bytes = decodeBase64(encodedData);
+    if (bytes.empty()) return false;
+
+    std::string extension = ".srt";
+    size_t dot = name.find_last_of('.');
+    if (dot != std::string::npos && dot + 1 < name.size()) {
+        std::string candidate = name.substr(dot);
+        for (char &ch : candidate) {
+            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        }
+        if (candidate == ".ass" || candidate == ".ssa" || candidate == ".srt" ||
+            candidate == ".vtt" || candidate == ".sub") {
+            extension = candidate;
+        }
+    }
+
+    std::string fileName;
+    for (char ch : name) {
+        bool safe = std::isalnum(static_cast<unsigned char>(ch)) || ch == '.' || ch == '-' ||
+                    ch == '_' || ch == ' ';
+        fileName.push_back(safe ? ch : '_');
+    }
+    if (fileName.size() > 80) fileName.resize(80);
+    if (fileName.empty()) fileName = "subtitulo";
+    std::string lowerName = fileName;
+    for (char &ch : lowerName) {
+        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    }
+    if (lowerName.size() < extension.size() ||
+        lowerName.compare(lowerName.size() - extension.size(), extension.size(), extension) != 0) {
+        fileName += extension;
+    }
+
+    const char *cache = g_get_user_cache_dir();
+    gchar *dir = g_build_filename(cache, "nuvio", "subtitulos-arrastrados", nullptr);
+    g_mkdir_with_parents(dir, 0700);
+    gchar *path = g_build_filename(dir, fileName.c_str(), nullptr);
+
+    bool ok = false;
+    FILE *file = fopen(path, "wb");
+    if (file) {
+        ok = fwrite(bytes.data(), 1, bytes.size(), file) == bytes.size();
+        fclose(file);
+    }
+    if (ok) {
+        const char *cmd[] = {"sub-add", path, "select", nullptr};
+        ok = mpv_command(player->mpv, cmd) >= 0;
+    }
+    NUVIO_LOG("dropped subtitle %s -> %s", ok ? "loaded" : "failed", path);
+    g_free(path);
+    g_free(dir);
+    return ok;
+}
+
 // JS -> native: forward {type, value} to NativePlayerEventSink.onPlayerEvent.
 void onPlayerMessage(WebKitUserContentManager *, WebKitJavascriptResult *js, gpointer data) {
     auto *player = static_cast<Player *>(data);
@@ -539,6 +630,29 @@ void onPlayerMessage(WebKitUserContentManager *, WebKitJavascriptResult *js, gpo
     JSCValue *valV = jsc_value_object_get_property(msg, "value");
     char *type = typeV ? jsc_value_to_string(typeV) : nullptr;
     double value = (valV && jsc_value_is_number(valV)) ? jsc_value_to_double(valV) : 0.0;
+    if (type && strcmp(type, "dropSubtitle") == 0) {
+        JSCValue *nameV = jsc_value_object_get_property(msg, "name");
+        JSCValue *dataV = jsc_value_object_get_property(msg, "data");
+        char *name = (nameV && jsc_value_is_string(nameV)) ? jsc_value_to_string(nameV) : nullptr;
+        char *encoded = (dataV && jsc_value_is_string(dataV)) ? jsc_value_to_string(dataV) : nullptr;
+        if (name && encoded && addDroppedSubtitle(player, name, encoded)) {
+            player->lastUpdateJs.clear();
+            JNIEnv *env = attachGtkThread();
+            if (env && player->eventSink && player->eventMethod) {
+                jstring jtype = env->NewStringUTF("subtitleDropped");
+                env->CallVoidMethod(player->eventSink, player->eventMethod, jtype, (jdouble)1.0);
+                env->DeleteLocalRef(jtype);
+            }
+        }
+        if (name) g_free(name);
+        if (encoded) g_free(encoded);
+        if (nameV) g_object_unref(nameV);
+        if (dataV) g_object_unref(dataV);
+        if (type) g_free(type);
+        if (typeV) g_object_unref(typeV);
+        if (valV) g_object_unref(valV);
+        return;
+    }
     // Track whether the controls chrome is on screen so we only pay the pixmap
     // readback + overlay cost while it is actually visible. hideChrome means the
     // chrome faded out; every other event (cursor/keep-visible/toggle/...) means
@@ -2174,6 +2288,14 @@ JNIEXPORT void JNICALL NP(setAudioLanguages)(JNIEnv *env, jobject, jlong handle,
     std::string value = jstringToUtf8(env, languages);
     mpv_set_property_string(p->mpv, "alang", value.c_str());
     mpv_set_property_string(p->mpv, "aid", "auto");
+}
+
+JNIEXPORT void JNICALL NP(setGlslShaders)(JNIEnv *env, jobject, jlong handle, jstring shaders) {
+    Player *p = asPlayer(handle);
+    if (!p) return;
+    std::string value = jstringToUtf8(env, shaders);
+    mpv_set_property_string(p->mpv, "glsl-shaders", value.c_str());
+    NUVIO_LOG("glsl-shaders=%s", value.empty() ? "-" : value.c_str());
 }
 
 JNIEXPORT void JNICALL NP(selectSubtitleTrack)(JNIEnv *, jobject, jlong handle, jint trackId) {

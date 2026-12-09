@@ -4707,6 +4707,13 @@ const readDroppedSubtitleBase64 = file => new Promise(resolve => {
 });
 
 const postDroppedSubtitle = (name, data) => {
+  const webkitBridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.player;
+  // WebKitGTK (Linux) uses the legacy WebKit message handler and implements
+  // the native side; WKWebView on macOS shares the handler but does not.
+  if (webkitBridge && /\bLinux\b/.test(navigator.userAgent || "")) {
+    webkitBridge.postMessage({ type: "dropSubtitle", name, data });
+    return true;
+  }
   const webViewBridge = window.chrome && window.chrome.webview;
   if (!webViewBridge) return false;
   webViewBridge.postMessage({ type: "dropSubtitle", name, data });
