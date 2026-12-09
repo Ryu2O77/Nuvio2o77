@@ -19,7 +19,7 @@ This Fork was made with AI for personal use.
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/fork%20version-1.1.3-blue?style=flat-square" alt="Fork version 1.1.3" />
+    <img src="https://img.shields.io/badge/fork%20version-1.1.4-blue?style=flat-square" alt="Fork version 1.1.4" />
     <img src="https://img.shields.io/badge/upstream-0.1.41--alpha-8957e5?style=flat-square" alt="Upstream base 0.1.41-alpha" />
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6?style=flat-square" alt="Windows and Linux" />
     <img src="https://img.shields.io/badge/license-GPLv3-orange?style=flat-square" alt="GPLv3" />
@@ -47,8 +47,8 @@ This Fork was made with AI for personal use.
 
 | Platform | Package | Direct download |
 |---|---|---|
-| **Windows x64** | MSI installer | [Nuvio2o77-Windows-x64-1.1.3.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.3/Nuvio2o77-Windows-x64-1.1.3.msi) |
-| **Linux x86_64** | AppImage | [Nuvio2o77-Linux-x86_64-1.1.3.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.3/Nuvio2o77-Linux-x86_64-1.1.3.AppImage) |
+| **Windows x64** | MSI installer | [Nuvio2o77-Windows-x64-1.1.4.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.4/Nuvio2o77-Windows-x64-1.1.4.msi) |
+| **Linux x86_64** | AppImage | [Nuvio2o77-Linux-x86_64-1.1.4.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.4/Nuvio2o77-Linux-x86_64-1.1.4.AppImage) |
 
 Checksums and release notes are on the [latest release](https://github.com/Ryu2O77/Nuvio2o77/releases/latest).
 
@@ -64,16 +64,16 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 - **Right click** steps back; from the first mode it disables Anime4K.
 - The button label shows the active mode.
 
-> Anime4K shaders are applied on Windows. On Linux the setting is visible, but the native bridge does not apply the shaders yet.
+> Anime4K shaders are applied on Windows and Linux. On Linux they need a GPU-backed mpv video output (the default `gpu` context).
 
 ### 💬 Subtitle tools
 
 - Load a subtitle from a file with the dedicated player button.
-- **Drag and drop** subtitle files onto the player (Windows).
+- **Drag and drop** subtitle files onto the player (Windows and Linux).
 - Subtitles render across the whole window and are not cropped on non-16:9 videos.
 - **SUBS** badge on directly playable streams: reads the file on demand and lists embedded languages, with a language filter.
 - Download the current subtitle, or any online subtitle straight from the subtitle menu without applying it (desktop).
-- **Experimental:** download embedded text subtitles (SRT, ASS/SSA, WebVTT) from the subtitle menu. Desktop-only, text tracks only, and **FFmpeg is not bundled**: you install it yourself (see [Optional: FFmpeg](#optional-ffmpeg-for-embedded-subtitle-download)). Image subtitles (PGS, VobSub, DVB) are not supported.
+- **Experimental:** download embedded text subtitles (SRT, ASS/SSA, WebVTT) from the subtitle menu. Desktop-only, text tracks only, and **FFmpeg is not bundled**: you install it yourself (see [Optional: FFmpeg](#optional-ffmpeg-for-embedded-subtitle-download)). Image subtitles (PGS, VobSub, DVB) are not supported. **Off by default:** enable it in **Settings → Nuvio2o77 → Embedded subtitles (experimental)** and follow the in-app guide.
 
 ### 🔎 Stream search
 
@@ -91,7 +91,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 
 ### 🎨 Fork experience
 
-- **Nuvio2o77** settings category grouping all fork options.
+- **Nuvio2o77** settings category grouping all fork options, including the opt-in embedded-subtitle extractor and its FFmpeg setup guide.
 - **Copper logo by default:** app icon and in-app wordmark use the copper palette so the fork is easy to tell apart; the purple *Original* icon stays available in Settings → Appearance.
 - Window title set to **Nuvio2o77**.
 - Own Windows installer identity: installs to `C:\Program Files\Nuvio2o77` and can coexist with upstream Nuvio.
@@ -102,13 +102,13 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 
 | Exclusive fork feature | Windows | Linux |
 |---|:---:|:---:|
-| Anime4K shaders | ✅ | ⚠️ Setting only |
+| Anime4K shaders | ✅ | ✅ |
 | Subtitle load from file | ✅ | ✅ |
-| Subtitle drag and drop | ✅ | ❌ |
+| Subtitle drag and drop | ✅ | ✅ |
 | Full-window subtitle rendering | ✅ | ✅ |
 | SUBS badge for embedded subtitles | ✅ | ✅ |
 | Download subtitles from the menu | ✅ | ✅ |
-| Download embedded text subtitles (experimental, needs FFmpeg) | ✅ | ✅ |
+| Download embedded text subtitles (experimental, off by default, needs FFmpeg) | ✅ | ✅ |
 | Continue Watching prefetch | ✅ | ✅ |
 | Next-episode prefetch | ✅ | ✅ |
 | Next-episode video cache | ✅ | ✅ |
@@ -142,19 +142,19 @@ sudo apt install libmpv2 libwebkit2gtk-4.1-0 libxcomposite1 libxext6 \
 Run the AppImage:
 
 ```bash
-chmod +x Nuvio2o77-Linux-x86_64-1.1.3.AppImage
-./Nuvio2o77-Linux-x86_64-1.1.3.AppImage
+chmod +x Nuvio2o77-Linux-x86_64-1.1.4.AppImage
+./Nuvio2o77-Linux-x86_64-1.1.4.AppImage
 ```
 
 Without FUSE:
 
 ```bash
-./Nuvio2o77-Linux-x86_64-1.1.3.AppImage --appimage-extract-and-run
+./Nuvio2o77-Linux-x86_64-1.1.4.AppImage --appimage-extract-and-run
 ```
 
 ### Optional: FFmpeg for embedded subtitle download
 
-Downloading embedded text subtitles is experimental and **does not ship FFmpeg**. Install it yourself; the app looks for it in this order:
+Downloading embedded text subtitles is experimental and **does not ship FFmpeg**. It is **disabled by default**; turn it on in **Settings → Nuvio2o77 → Embedded subtitles (experimental)**, where the in-app guide repeats these steps. Install FFmpeg yourself; the app looks for it in this order:
 
 1. The `NUVIO_FFMPEG` environment variable (absolute path to the executable).
 2. The app folder: `ffmpeg.exe` (Windows) or `ffmpeg` next to the `Nuvio` executable.
@@ -183,12 +183,12 @@ After installing, open a new terminal (or restart the app) so the updated `PATH`
 Nuvio2o77 uses its own `MAJOR.MINOR.PATCH` version, independent of upstream:
 
 - `composeApp/Configuration/DesktopVersion.properties` stores `VERSION_NAME`, `VERSION_CODE`, and `UPSTREAM_VERSION_NAME`.
-- Release titles use the fork version, for example **Nuvio2o77 v1.1.3**.
+- Release titles use the fork version, for example **Nuvio2o77 v1.1.4**.
 - Release descriptions state the upstream base, for example **Nuvio Desktop 0.1.41-alpha**.
-- Windows and Linux share the same tag (`v1.1.3`) so both packages belong to the same fork version.
+- Windows and Linux share the same tag (`v1.1.4`) so both packages belong to the same fork version.
 - When a new upstream version is merged, update `UPSTREAM_VERSION_NAME` and bump the fork version according to the scope of the changes.
 
-**Current release:** fork `1.1.3`, based on upstream `0.1.41-alpha`.
+**Current release:** fork `1.1.4`, based on upstream `0.1.41-alpha`.
 
 ## Build from source
 
