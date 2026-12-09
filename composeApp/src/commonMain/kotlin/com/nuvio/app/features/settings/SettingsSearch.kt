@@ -990,6 +990,7 @@ internal fun settingsSearchEntries(
     )
     listOf(
         PlaybackSearchRow("fork-anime4k", "Anime4K", "Shaders de mejora para anime", "Anime4K"),
+        PlaybackSearchRow("fork-embedded-subtitles", "Extracción de subtítulos integrados", "Experimental, desactivada por defecto y requiere FFmpeg", "Subtítulos integrados (experimental)"),
         PlaybackSearchRow("fork-subtitle-drag-drop", "Arrastrar y soltar subtítulos", "Permite soltar subtítulos sobre el reproductor", "Subtítulos externos"),
         PlaybackSearchRow("fork-prefetch", "Precargar streams de Continuar viendo", "Descarga fuentes en segundo plano", "Continuar viendo"),
     ).forEach { row ->
