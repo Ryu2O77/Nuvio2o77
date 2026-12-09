@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 internal data class AppIconSettingsState(
-    val selected: AppIconOption = AppIconOption.ORIGINAL,
+    val selected: AppIconOption = AppIconOption.COPPER,
     val pending: AppIconOption? = null,
     val changeFailed: Boolean = false,
 )
@@ -21,8 +21,12 @@ internal object AppIconRepository {
         hasLoaded = true
         val savedKey = AppIconPlatform.loadSelectedIconKey()
         val savedIcon = AppIconOption.entries.firstOrNull { it.key == savedKey }
-        val selected = savedIcon ?: AppIconOption.fromPlatformName(AppIconPlatform.currentIconName())
-        if (savedIcon == null && selected != AppIconOption.ORIGINAL) {
+        val platformIcon = AppIconOption.fromPlatformName(AppIconPlatform.currentIconName())
+        // Nuvio2o77 ships Copper as its default brand; Original stays selectable.
+        val selected = savedIcon
+            ?: platformIcon.takeUnless { it == AppIconOption.ORIGINAL }
+            ?: AppIconOption.COPPER
+        if (savedIcon == null) {
             AppIconPlatform.saveSelectedIconKey(selected.key)
         }
         _state.value = AppIconSettingsState(selected = selected)
