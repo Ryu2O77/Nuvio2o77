@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +30,7 @@ import com.nuvio.app.features.player.AnimeUpscalerMode
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.streams.ContinueWatchingStreamsPrefetcher
 import com.nuvio.app.features.streams.MuxedSubtitleLanguageOptions
+import com.nuvio.app.isDesktop
 import com.nuvio.app.isWindows
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_done
@@ -57,6 +60,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     var showPrefetchTtlDialog by remember { mutableStateOf(false) }
     var showNextEpisodeMinutesDialog by remember { mutableStateOf(false) }
     var showMuxedSubtitleLanguagesDialog by remember { mutableStateOf(false) }
+    var showEmbeddedSubtitleHelpDialog by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(if (isTablet) 18.dp else 12.dp)) {
         if (isWindows) {
@@ -99,6 +103,29 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setSubtitleLoadFileEnabled,
                 )
+            }
+        }
+
+        if (isDesktop) {
+            SettingsSection(title = "Subtítulos integrados (experimental)", isTablet = isTablet) {
+                SettingsGroup(isTablet = isTablet) {
+                    SettingsSwitchRow(
+                        title = "Activar extracción de subtítulos integrados",
+                        description = "Permite descargar las pistas de texto incluidas en el video. Requiere FFmpeg; desactivado por defecto.",
+                        checked = forkSettings.embeddedSubtitleDownloadEnabled,
+                        isTablet = isTablet,
+                        onCheckedChange = ForkSettingsRepository::setEmbeddedSubtitleDownloadEnabled,
+                    )
+                    if (forkSettings.embeddedSubtitleDownloadEnabled) {
+                        SettingsGroupDivider(isTablet = isTablet)
+                        SettingsNavigationRow(
+                            title = "Cómo hacerlo funcionar",
+                            description = "Instala FFmpeg y permite que Nuvio2o77 lo encuentre.",
+                            isTablet = isTablet,
+                            onClick = { showEmbeddedSubtitleHelpDialog = true },
+                        )
+                    }
+                }
             }
         }
 
@@ -370,6 +397,53 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 DialogButton(
                     text = stringResource(Res.string.action_done),
                     onClick = { showMuxedSubtitleLanguagesDialog = false },
+                )
+            }
+        }
+    }
+
+    if (showEmbeddedSubtitleHelpDialog) {
+        DialogSurface(
+            onDismissRequest = { showEmbeddedSubtitleHelpDialog = false },
+            title = "Hacer funcionar la extracción",
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Nuvio2o77 no incluye FFmpeg. La extracción solo funciona si FFmpeg está instalado y la app puede encontrarlo.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "1. Instala FFmpeg:\n• Windows: winget install --id Gyan.FFmpeg -e\n• Linux (Ubuntu/Debian): sudo apt install ffmpeg",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "2. Comprueba que responde ejecutando: ffmpeg -version",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "3. Reinicia Nuvio2o77. Busca FFmpeg en la variable NUVIO_FFMPEG, junto al ejecutable (o en una carpeta ffmpeg), en el PATH y en las rutas habituales de WinGet, Chocolatey y Program Files.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "4. Abre el menú de subtítulos del reproductor y usa el botón de descarga en una pista integrada.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "Solo se extraen pistas de texto (SRT, ASS/SSA y WebVTT). Las pistas de imagen como PGS, VobSub o DVB necesitan OCR y no son compatibles.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            DialogButtons {
+                DialogButton(
+                    text = stringResource(Res.string.action_done),
+                    onClick = { showEmbeddedSubtitleHelpDialog = false },
                 )
             }
         }

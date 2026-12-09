@@ -15,6 +15,7 @@ internal actual object ForkSettingsStorage {
     private const val nextEpisodeTitleHiddenKey = "nuvio_fork_next_episode_title_hidden"
     private const val muxedSubtitleBadgeEnabledKey = "nuvio_fork_muxed_subtitle_badge_enabled"
     private const val muxedSubtitleLanguagesKey = "nuvio_fork_muxed_subtitle_languages"
+    private const val embeddedSubtitleDownloadEnabledKey = "nuvio_fork_embedded_subtitle_download_enabled"
 
     private val defaults: NSUserDefaults
         get() = NSUserDefaults.standardUserDefaults
@@ -111,5 +112,16 @@ internal actual object ForkSettingsStorage {
 
     actual fun saveMuxedSubtitleLanguages(codes: String) {
         defaults.setObject(codes, forKey = muxedSubtitleLanguagesKey)
+    }
+
+    actual fun loadEmbeddedSubtitleDownloadEnabled(): Boolean? =
+        if (hasKey(embeddedSubtitleDownloadEnabledKey)) {
+            defaults.boolForKey(embeddedSubtitleDownloadEnabledKey)
+        } else {
+            null
+        }
+
+    actual fun saveEmbeddedSubtitleDownloadEnabled(enabled: Boolean) {
+        defaults.setBool(enabled, forKey = embeddedSubtitleDownloadEnabledKey)
     }
 }

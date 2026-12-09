@@ -6,6 +6,7 @@ import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.addons.httpGetTextWithHeaders
 import com.nuvio.app.features.addons.httpRequestRaw
 import com.nuvio.app.features.autosync.AutoSyncPlayerController
+import com.nuvio.app.features.fork.ForkSettingsRepository
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
 import com.nuvio.app.isDesktop
 import kotlinx.coroutines.launch
@@ -190,6 +191,8 @@ internal fun PlayerScreenRuntime.downloadAddonSubtitle(subtitle: AddonSubtitle) 
  */
 internal fun PlayerScreenRuntime.downloadEmbeddedSubtitle(track: SubtitleTrack) {
     if (!isDesktop || !track.isEmbeddedTextSubtitle()) return
+    ForkSettingsRepository.ensureLoaded()
+    if (!ForkSettingsRepository.uiState.value.embeddedSubtitleDownloadEnabled) return
     val downloadId = "embedded:${track.index}"
     if (downloadId in downloadingSubtitleIds) return
     if (isNetworkOffline()) {

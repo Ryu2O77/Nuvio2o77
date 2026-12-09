@@ -1906,6 +1906,8 @@ private fun autoSyncStatusLabel(state: AutoSyncState): StringResource = when (st
 @Composable
 private fun PlayerScreenRuntime.buildPlayerControlSubtitleSelection(): PlayerControlSubtitleSelection {
     val autoSync by AutoSyncSyncedSubtitle.status.collectAsState()
+    val forkSettings by ForkSettingsRepository.uiState.collectAsStateWithLifecycle()
+    val embeddedSubtitleDownloadEnabled = isDesktop && forkSettings.embeddedSubtitleDownloadEnabled
     val selectedAddon = selectedAddonSubtitle
     val syncState = autoSync?.takeIf { it.url == selectedAddon?.url }?.state
     val syncStateLabel = syncState?.let { stringResource(autoSyncStatusLabel(it)) }.orEmpty()
@@ -1969,9 +1971,9 @@ private fun PlayerScreenRuntime.buildPlayerControlSubtitleSelection(): PlayerCon
                     metadata = forcedLabel.takeIf { option.track.isForced }.orEmpty(),
                     formatBadge = option.track.formatBadge?.label.orEmpty(),
                     isSelected = option.id == selectedOptionId,
-                    isDownloadable = isDesktop && option.track.isEmbeddedTextSubtitle(),
+                    isDownloadable = embeddedSubtitleDownloadEnabled && option.track.isEmbeddedTextSubtitle(),
                     downloadKind = "embedded",
-                    isExperimentalDownload = isDesktop && option.track.isEmbeddedTextSubtitle(),
+                    isExperimentalDownload = embeddedSubtitleDownloadEnabled && option.track.isEmbeddedTextSubtitle(),
                 )
 
                 is SubtitleSelectionOption.Addon -> {

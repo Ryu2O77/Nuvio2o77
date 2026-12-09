@@ -35,6 +35,9 @@ internal expect object ForkSettingsStorage {
     fun loadNextEpisodeTitleHidden(): Boolean?
     fun saveNextEpisodeTitleHidden(hidden: Boolean)
 
+    fun loadEmbeddedSubtitleDownloadEnabled(): Boolean?
+    fun saveEmbeddedSubtitleDownloadEnabled(enabled: Boolean)
+
     fun loadMuxedSubtitleBadgeEnabled(): Boolean?
     fun saveMuxedSubtitleBadgeEnabled(enabled: Boolean)
 

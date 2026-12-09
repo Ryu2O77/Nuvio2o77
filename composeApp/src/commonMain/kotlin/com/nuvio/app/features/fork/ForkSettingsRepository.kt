@@ -15,6 +15,8 @@ data class ForkSettingsUiState(
     val nextEpisodePrefetchMinutes: Int = ForkSettingsRepository.DefaultNextEpisodePrefetchMinutes,
     val nextEpisodeThumbnailHidden: Boolean = false,
     val nextEpisodeTitleHidden: Boolean = false,
+    /** Experimental embedded-subtitle extraction. Off by default; desktop-only and needs FFmpeg. */
+    val embeddedSubtitleDownloadEnabled: Boolean = false,
     /** Shows the on-demand "SUBS" button in each stream row. */
     val muxedSubtitleBadgeEnabled: Boolean = true,
     /** Labels to keep once the tracks are read; empty means every language. */
@@ -61,6 +63,8 @@ object ForkSettingsRepository {
             ),
             nextEpisodeThumbnailHidden = ForkSettingsStorage.loadNextEpisodeThumbnailHidden() ?: false,
             nextEpisodeTitleHidden = ForkSettingsStorage.loadNextEpisodeTitleHidden() ?: false,
+            embeddedSubtitleDownloadEnabled =
+                ForkSettingsStorage.loadEmbeddedSubtitleDownloadEnabled() ?: false,
             muxedSubtitleBadgeEnabled = ForkSettingsStorage.loadMuxedSubtitleBadgeEnabled() ?: true,
             muxedSubtitleLanguages = parseLanguageCodes(
                 ForkSettingsStorage.loadMuxedSubtitleLanguages(),
@@ -139,6 +143,13 @@ object ForkSettingsRepository {
         if (_uiState.value.nextEpisodeTitleHidden == hidden) return
         _uiState.value = _uiState.value.copy(nextEpisodeTitleHidden = hidden)
         ForkSettingsStorage.saveNextEpisodeTitleHidden(hidden)
+    }
+
+    fun setEmbeddedSubtitleDownloadEnabled(enabled: Boolean) {
+        ensureLoaded()
+        if (_uiState.value.embeddedSubtitleDownloadEnabled == enabled) return
+        _uiState.value = _uiState.value.copy(embeddedSubtitleDownloadEnabled = enabled)
+        ForkSettingsStorage.saveEmbeddedSubtitleDownloadEnabled(enabled)
     }
 
     fun setMuxedSubtitleBadgeEnabled(enabled: Boolean) {

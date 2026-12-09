@@ -17,6 +17,7 @@ internal actual object ForkSettingsStorage {
     private const val nextEpisodeTitleHiddenKey = "next_episode_title_hidden"
     private const val muxedSubtitleBadgeEnabledKey = "muxed_subtitle_badge_enabled"
     private const val muxedSubtitleLanguagesKey = "muxed_subtitle_languages"
+    private const val embeddedSubtitleDownloadEnabledKey = "embedded_subtitle_download_enabled"
 
     private var preferences: SharedPreferences? = null
 
@@ -142,5 +143,18 @@ internal actual object ForkSettingsStorage {
 
     actual fun saveMuxedSubtitleLanguages(codes: String) {
         preferences?.edit()?.putString(muxedSubtitleLanguagesKey, codes)?.apply()
+    }
+
+    actual fun loadEmbeddedSubtitleDownloadEnabled(): Boolean? =
+        preferences?.let { prefs ->
+            if (prefs.contains(embeddedSubtitleDownloadEnabledKey)) {
+                prefs.getBoolean(embeddedSubtitleDownloadEnabledKey, false)
+            } else {
+                null
+            }
+        }
+
+    actual fun saveEmbeddedSubtitleDownloadEnabled(enabled: Boolean) {
+        preferences?.edit()?.putBoolean(embeddedSubtitleDownloadEnabledKey, enabled)?.apply()
     }
 }
