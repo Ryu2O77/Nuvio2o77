@@ -31,7 +31,6 @@ import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.streams.ContinueWatchingStreamsPrefetcher
 import com.nuvio.app.features.streams.MuxedSubtitleLanguageOptions
 import com.nuvio.app.isDesktop
-import com.nuvio.app.isWindows
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_done
 import org.jetbrains.compose.resources.stringResource
@@ -63,7 +62,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     var showEmbeddedSubtitleHelpDialog by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(if (isTablet) 18.dp else 12.dp)) {
-        if (isWindows) {
+        if (isDesktop) {
             SettingsSection(title = "Anime4K", isTablet = isTablet) {
                 SettingsGroup(isTablet = isTablet) {
                     SettingsSwitchRow(
