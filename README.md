@@ -19,7 +19,7 @@ This Fork was made with AI for personal use.
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/fork%20version-1.1.4-blue?style=flat-square" alt="Fork version 1.1.4" />
+    <img src="https://img.shields.io/badge/fork%20version-1.1.5-blue?style=flat-square" alt="Fork version 1.1.5" />
     <img src="https://img.shields.io/badge/upstream-0.1.41--alpha-8957e5?style=flat-square" alt="Upstream base 0.1.41-alpha" />
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6?style=flat-square" alt="Windows and Linux" />
     <img src="https://img.shields.io/badge/license-GPLv3-orange?style=flat-square" alt="GPLv3" />
@@ -47,8 +47,8 @@ This Fork was made with AI for personal use.
 
 | Platform | Package | Direct download |
 |---|---|---|
-| **Windows x64** | MSI installer | [Nuvio2o77-Windows-x64-1.1.4.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.4/Nuvio2o77-Windows-x64-1.1.4.msi) |
-| **Linux x86_64** | AppImage | [Nuvio2o77-Linux-x86_64-1.1.4.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.4/Nuvio2o77-Linux-x86_64-1.1.4.AppImage) |
+| **Windows x64** | MSI installer | [Nuvio2o77-Windows-x64-1.1.5.msi](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.5/Nuvio2o77-Windows-x64-1.1.5.msi) |
+| **Linux x86_64** | AppImage | [Nuvio2o77-Linux-x86_64-1.1.5.AppImage](https://github.com/Ryu2O77/Nuvio2o77/releases/download/v1.1.5/Nuvio2o77-Linux-x86_64-1.1.5.AppImage) |
 
 Checksums and release notes are on the [latest release](https://github.com/Ryu2O77/Nuvio2o77/releases/latest).
 
@@ -71,6 +71,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 - Load a subtitle from a file with the dedicated player button.
 - **Drag and drop** subtitle files onto the player (Windows and Linux).
 - Subtitles render across the whole window and are not cropped on non-16:9 videos.
+- The **bottom offset** applies to loaded subtitles too, including ASS/SSA files.
 - **SUBS** badge on directly playable streams: reads the file on demand and lists embedded languages, with a language filter.
 - Download the current subtitle, or any online subtitle straight from the subtitle menu without applying it (desktop).
 - **Experimental:** download embedded text subtitles (SRT, ASS/SSA, WebVTT) from the subtitle menu. Desktop-only, text tracks only, and **FFmpeg is not bundled**: you install it yourself (see [Optional: FFmpeg](#optional-ffmpeg-for-embedded-subtitle-download)). Image subtitles (PGS, VobSub, DVB) are not supported. **Off by default:** enable it in **Settings → Nuvio2o77 → Embedded subtitles (experimental)** and follow the in-app guide.
@@ -142,14 +143,14 @@ sudo apt install libmpv2 libwebkit2gtk-4.1-0 libxcomposite1 libxext6 \
 Run the AppImage:
 
 ```bash
-chmod +x Nuvio2o77-Linux-x86_64-1.1.4.AppImage
-./Nuvio2o77-Linux-x86_64-1.1.4.AppImage
+chmod +x Nuvio2o77-Linux-x86_64-1.1.5.AppImage
+./Nuvio2o77-Linux-x86_64-1.1.5.AppImage
 ```
 
 Without FUSE:
 
 ```bash
-./Nuvio2o77-Linux-x86_64-1.1.4.AppImage --appimage-extract-and-run
+./Nuvio2o77-Linux-x86_64-1.1.5.AppImage --appimage-extract-and-run
 ```
 
 ### Optional: FFmpeg for embedded subtitle download
@@ -157,9 +158,9 @@ Without FUSE:
 Downloading embedded text subtitles is experimental and **does not ship FFmpeg**. It is **disabled by default**; turn it on in **Settings → Nuvio2o77 → Embedded subtitles (experimental)**, where the in-app guide repeats these steps. Install FFmpeg yourself; the app looks for it in this order:
 
 1. The `NUVIO_FFMPEG` environment variable (absolute path to the executable).
-2. The app folder: `ffmpeg.exe` (Windows) or `ffmpeg` next to the `Nuvio` executable.
+2. The app folder: `C:\Program Files\Nuvio2o77\ffmpeg.exe`, `C:\Program Files\Nuvio2o77\ffmpeg\ffmpeg.exe`, or `ffmpeg` next to the `Nuvio` executable on Linux.
 3. Your system `PATH`.
-4. Common install locations (WinGet, Chocolatey, `/usr/bin`, Homebrew, MacPorts, `C:\ffmpeg`, ...).
+4. Common install locations: `%LOCALAPPDATA%\Microsoft\WinGet\Links\ffmpeg.exe`, `C:\Program Files\ffmpeg\bin\ffmpeg.exe`, `C:\ProgramData\chocolatey\bin\ffmpeg.exe`, `C:\ffmpeg\bin\ffmpeg.exe`, `/usr/bin`, `/usr/local/bin`, `/snap/bin`, `/opt/homebrew/bin`, and `/opt/local/bin`.
 
 Typical installs:
 
@@ -183,12 +184,12 @@ After installing, open a new terminal (or restart the app) so the updated `PATH`
 Nuvio2o77 uses its own `MAJOR.MINOR.PATCH` version, independent of upstream:
 
 - `composeApp/Configuration/DesktopVersion.properties` stores `VERSION_NAME`, `VERSION_CODE`, and `UPSTREAM_VERSION_NAME`.
-- Release titles use the fork version, for example **Nuvio2o77 v1.1.4**.
+- Release titles use the fork version, for example **Nuvio2o77 v1.1.5**.
 - Release descriptions state the upstream base, for example **Nuvio Desktop 0.1.41-alpha**.
-- Windows and Linux share the same tag (`v1.1.4`) so both packages belong to the same fork version.
+- Windows and Linux share the same tag (`v1.1.5`) so both packages belong to the same fork version.
 - When a new upstream version is merged, update `UPSTREAM_VERSION_NAME` and bump the fork version according to the scope of the changes.
 
-**Current release:** fork `1.1.4`, based on upstream `0.1.41-alpha`.
+**Current release:** fork `1.1.5`, based on upstream `0.1.41-alpha`.
 
 ## Build from source
 
