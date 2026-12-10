@@ -174,8 +174,7 @@ jobs:
 
           ### Limitaciones conocidas en Linux
 
-          - **Anime4K**: el ajuste aparece, pero el puente nativo todavía no aplica los shaders.
-          - **Arrastrar subtítulos al reproductor**: el drop no hace nada.
+          - La reutilización del reproductor nativo al cambiar de episodio sigue siendo exclusiva de Windows.
 
           ### Base
 
