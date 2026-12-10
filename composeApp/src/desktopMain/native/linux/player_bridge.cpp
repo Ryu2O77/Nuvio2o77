@@ -1820,9 +1820,13 @@ static void syncLinuxSubtitleTrackOverride(Player *p, bool force) {
         // Los subtítulos de texto (SRT/VTT) no traen estilo propio, así que se
         // fuerza el estilo del reproductor: color, contorno, fondo y sombra.
         ? "force"
-        : (!p->subtitleUseLibass ? "force" : (std::abs(assScale - 1.0) <= 0.001 ? "no" : "scale"));
+        // Para ASS usamos siempre "scale": conserva el estilo del archivo (no
+        // fuerza colores ni fuente) y a la vez permite aplicar el tamaño y la
+        // posición vertical. Con "no" mpv ignora sub-pos, así que el bottom
+        // offset no tenía efecto en los subtítulos ASS/SSA cargados.
+        : (!p->subtitleUseLibass ? "force" : "scale");
     double effectiveScale = assOverride == "scale" ? assScale : 1.0;
-    int64_t effectivePosition = assOverride == "scale" ? 100 : p->subtitleRawPosition;
+    int64_t effectivePosition = p->subtitleRawPosition;
     std::string styleOverride = assOverride == "force"
         ? (p->subtitleBold ? "Bold=1" : "Bold=0")
         : "";

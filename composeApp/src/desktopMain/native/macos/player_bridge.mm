@@ -2647,9 +2647,12 @@ static void nuvioMpvWakeup(void *ctx) {
     double assScale = _appliedSubtitleFontSize / 54.0;
     NSString *assOverride = !isAss
         ? @"no"
-        : (!_appliedSubtitleUseLibass ? @"force" : (fabs(assScale - 1.0) <= 0.001 ? @"no" : @"scale"));
+        // ASS siempre usa "scale": conserva el estilo del archivo y a la vez
+        // permite aplicar el tamaño y la posición vertical. Con "no" mpv ignora
+        // sub-pos, así que el bottom offset no tenía efecto en ASS/SSA.
+        : (!_appliedSubtitleUseLibass ? @"force" : @"scale");
     double effectiveScale = [assOverride isEqualToString:@"scale"] ? assScale : 1.0;
-    int64_t effectivePosition = [assOverride isEqualToString:@"scale"] ? 100 : _appliedSubtitleRawPosition;
+    int64_t effectivePosition = _appliedSubtitleRawPosition;
     NSString *styleOverride = [assOverride isEqualToString:@"force"]
         ? (_appliedSubtitleBold ? @"Bold=1" : @"Bold=0")
         : @"";

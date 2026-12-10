@@ -1502,9 +1502,13 @@ private:
             // Los subtítulos de texto (SRT/VTT) no traen estilo propio, así que se
             // fuerza el estilo del reproductor: color, contorno, fondo y sombra.
             ? "force"
-            : (!appliedSubtitleUseLibass ? "force" : (std::abs(assScale - 1.0) <= 0.001 ? "no" : "scale"));
+            // Para ASS usamos siempre "scale": conserva el estilo del archivo (no
+            // fuerza colores ni fuente) y a la vez permite aplicar el tamaño y la
+            // posición vertical. Con "no" mpv ignora sub-pos, así que el bottom
+            // offset no tenía efecto en los subtítulos ASS/SSA cargados.
+            : (!appliedSubtitleUseLibass ? "force" : "scale");
         double effectiveScale = assOverride == "scale" ? assScale : 1.0;
-        int64_t effectivePosition = assOverride == "scale" ? 100 : appliedSubtitleRawPosition;
+        int64_t effectivePosition = appliedSubtitleRawPosition;
         std::string styleOverride = assOverride == "force"
             ? (appliedSubtitleBold ? "Bold=1" : "Bold=0")
             : "";
