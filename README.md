@@ -2,7 +2,7 @@ This Fork was made with AI for personal use.
 
 <div align="center">
 
-  <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
+  <img src="composeApp/src/desktopMain/resources/icons/app-icon-copper-transparent.png" alt="Nuvio2o77 Copper icon" width="140" />
 
   <h1>Nuvio2o77</h1>
 
