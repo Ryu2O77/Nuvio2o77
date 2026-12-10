@@ -66,8 +66,8 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
             SettingsSection(title = "Anime4K", isTablet = isTablet) {
                 SettingsGroup(isTablet = isTablet) {
                     SettingsSwitchRow(
-                        title = "Activar Anime4K",
-                        description = "Mejora la imagen del anime con shaders. Usa más la GPU.",
+                        title = "Enable Anime4K",
+                        description = "Upscales anime with shaders. Uses more GPU.",
                         checked = playerSettings.animeUpscalerEnabled,
                         isTablet = isTablet,
                         onCheckedChange = PlayerSettingsRepository::setAnimeUpscalerEnabled,
@@ -75,7 +75,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                     if (playerSettings.animeUpscalerEnabled) {
                         SettingsGroupDivider(isTablet = isTablet)
                         SettingsNavigationRow(
-                            title = "Modo de Anime4K",
+                            title = "Anime4K mode",
                             description = playerSettings.animeUpscalerMode.label,
                             isTablet = isTablet,
                             onClick = { showAnimeUpscalerDialog = true },
@@ -85,19 +85,19 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
             }
         }
 
-        SettingsSection(title = "Subtítulos externos", isTablet = isTablet) {
+        SettingsSection(title = "External subtitles", isTablet = isTablet) {
             SettingsGroup(isTablet = isTablet) {
                 SettingsSwitchRow(
-                    title = "Arrastrar y soltar subtítulos",
-                    description = "Permite soltar archivos de subtítulos sobre el reproductor.",
+                    title = "Subtitle drag and drop",
+                    description = "Lets you drop subtitle files onto the player.",
                     checked = forkSettings.subtitleDragDropEnabled,
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setSubtitleDragDropEnabled,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Botón para cargar subtítulo",
-                    description = "Muestra el botón de cargar subtítulo desde archivo en los controles.",
+                    title = "Load subtitle button",
+                    description = "Shows the load-subtitle-from-file button in the player controls.",
                     checked = forkSettings.subtitleLoadFileEnabled,
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setSubtitleLoadFileEnabled,
@@ -106,11 +106,11 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
         }
 
         if (isDesktop) {
-            SettingsSection(title = "Subtítulos integrados (experimental)", isTablet = isTablet) {
+            SettingsSection(title = "Embedded subtitles (experimental)", isTablet = isTablet) {
                 SettingsGroup(isTablet = isTablet) {
                     SettingsSwitchRow(
-                        title = "Activar extracción de subtítulos integrados",
-                        description = "Permite descargar las pistas de texto incluidas en el video. Requiere FFmpeg; desactivado por defecto.",
+                        title = "Enable embedded subtitle extraction",
+                        description = "Lets you download the text tracks included in the video. Requires FFmpeg; off by default.",
                         checked = forkSettings.embeddedSubtitleDownloadEnabled,
                         isTablet = isTablet,
                         onCheckedChange = ForkSettingsRepository::setEmbeddedSubtitleDownloadEnabled,
@@ -118,8 +118,8 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                     if (forkSettings.embeddedSubtitleDownloadEnabled) {
                         SettingsGroupDivider(isTablet = isTablet)
                         SettingsNavigationRow(
-                            title = "Cómo hacerlo funcionar",
-                            description = "Instala FFmpeg y permite que Nuvio2o77 lo encuentre.",
+                            title = "How to make it work",
+                            description = "Install FFmpeg, place it where Nuvio2o77 can find it, and restart the app.",
                             isTablet = isTablet,
                             onClick = { showEmbeddedSubtitleHelpDialog = true },
                         )
@@ -128,29 +128,29 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
             }
         }
 
-        SettingsSection(title = "Subtítulos muxeados en la lista", isTablet = isTablet) {
+        SettingsSection(title = "Muxed subtitles in the stream list", isTablet = isTablet) {
             SettingsGroup(isTablet = isTablet) {
                 SettingsSwitchRow(
-                    title = "Botón para consultar subtítulos",
-                    description = "Cada stream con enlace directo muestra un botón SUBS que lee su archivo y lista los idiomas incrustados. Nada se consulta solo.",
+                    title = "Probe subtitles button",
+                    description = "Every stream with a direct link shows a SUBS button that reads its file and lists the embedded languages. Nothing is probed automatically.",
                     checked = forkSettings.muxedSubtitleBadgeEnabled,
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setMuxedSubtitleBadgeEnabled,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(
-                    title = "Idiomas a mostrar",
+                    title = "Languages to show",
                     description = muxedSubtitleFilterLabel(forkSettings.muxedSubtitleLanguages),
                     isTablet = isTablet,
                     onClick = { showMuxedSubtitleLanguagesDialog = true },
                 )
             }
         }
-        SettingsSection(title = "Continuar viendo", isTablet = isTablet) {
+        SettingsSection(title = "Continue Watching", isTablet = isTablet) {
             SettingsGroup(isTablet = isTablet) {
                 SettingsSwitchRow(
-                    title = "Precargar streams de Continuar viendo",
-                    description = "Descarga en segundo plano las fuentes de los primeros títulos para que abran más rápido.",
+                    title = "Prefetch Continue Watching streams",
+                    description = "Downloads the sources for the first titles in the background so they open faster.",
                     checked = forkSettings.continueWatchingPrefetchEnabled,
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setContinueWatchingPrefetchEnabled,
@@ -158,60 +158,60 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 if (forkSettings.continueWatchingPrefetchEnabled) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
-                        title = "Cantidad de títulos",
-                        description = "${forkSettings.continueWatchingPrefetchCount} títulos",
+                        title = "Number of titles",
+                        description = "${forkSettings.continueWatchingPrefetchCount} titles",
                         isTablet = isTablet,
                         onClick = { showPrefetchCountDialog = true },
                     )
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
-                        title = "Duración de la caché",
-                        description = "${forkSettings.continueWatchingPrefetchTtlHours} horas",
+                        title = "Cache duration",
+                        description = "${forkSettings.continueWatchingPrefetchTtlHours} hours",
                         isTablet = isTablet,
                         onClick = { showPrefetchTtlDialog = true },
                     )
                 }
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(
-                    title = "Borrar caché de streams",
-                    description = "Elimina las respuestas de addons guardadas.",
+                    title = "Clear stream cache",
+                    description = "Removes the saved addon responses.",
                     isTablet = isTablet,
                     onClick = {
                         ContinueWatchingStreamsPrefetcher.clearCache()
-                        NuvioToastController.show("Caché de streams borrada")
+                        NuvioToastController.show("Stream cache cleared")
                     },
                 )
             }
         }
-        SettingsSection(title = "Siguiente episodio", isTablet = isTablet) {
+        SettingsSection(title = "Next episode", isTablet = isTablet) {
             SettingsGroup(isTablet = isTablet) {
                 SettingsSwitchRow(
-                    title = "Precargar las fuentes del siguiente episodio",
-                    description = "Consulta las fuentes en cuanto se conoce el próximo episodio para que el panel abra al instante.",
+                    title = "Prefetch next episode sources",
+                    description = "Queries the sources as soon as the next episode is known so the panel opens instantly.",
                     checked = forkSettings.nextEpisodePrefetchEnabled,
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setNextEpisodePrefetchEnabled,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Ocultar miniatura del popup",
-                    description = "El aviso de siguiente episodio al final del video muestra solo el título y el botón de reproducir.",
+                    title = "Hide popup thumbnail",
+                    description = "The next-episode prompt at the end of the video shows only the title and the play button.",
                     checked = forkSettings.nextEpisodeThumbnailHidden,
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setNextEpisodeThumbnailHidden,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Ocultar título del popup",
-                    description = "El aviso de siguiente episodio oculta el nombre del episodio y deja la cabecera y el botón de reproducir.",
+                    title = "Hide popup title",
+                    description = "The next-episode prompt hides the episode name and keeps the header and play button.",
                     checked = forkSettings.nextEpisodeTitleHidden,
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setNextEpisodeTitleHidden,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
-                    title = "Cachear también el video",
-                    description = "Descarga el video del próximo episodio en segundo plano. Se pausa sola si la reproducción actual necesita ancho de banda. Puede ocupar varios GB.",
+                    title = "Also cache the video",
+                    description = "Downloads the next episode's video in the background. It pauses itself when the current playback needs bandwidth. It can take several GB.",
                     checked = forkSettings.nextEpisodeVideoPrefetchEnabled,
                     isTablet = isTablet,
                     onCheckedChange = ForkSettingsRepository::setNextEpisodeVideoPrefetchEnabled,
@@ -219,11 +219,11 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 if (forkSettings.nextEpisodeVideoPrefetchEnabled) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
-                        title = "Empezar a descargar el video",
+                        title = "Start downloading the video",
                         description = if (forkSettings.nextEpisodePrefetchMinutes == 0) {
-                            "Inmediatamente"
+                            "Immediately"
                         } else {
-                            "${forkSettings.nextEpisodePrefetchMinutes} minutos después de empezar"
+                            "${forkSettings.nextEpisodePrefetchMinutes} minutes after playback starts"
                         },
                         isTablet = isTablet,
                         onClick = { showNextEpisodeMinutesDialog = true },
@@ -231,13 +231,13 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 }
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(
-                    title = "Borrar caché de video",
-                    description = "Elimina los videos precargados del próximo episodio.",
+                    title = "Clear video cache",
+                    description = "Removes the prefetched next-episode videos.",
                     isTablet = isTablet,
                     onClick = {
                         ContinueWatchingStreamsPrefetcher.cancelVideoPrefetch()
                         DownloadsRepository.clearPrefetchCache()
-                        NuvioToastController.show("Caché de video borrada")
+                        NuvioToastController.show("Video cache cleared")
                     },
                 )
             }
@@ -247,7 +247,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     if (showNextEpisodeMinutesDialog) {
         DialogSurface(
             onDismissRequest = { showNextEpisodeMinutesDialog = false },
-            title = "Empezar a descargar el video",
+            title = "Start downloading the video",
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -255,7 +255,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
             ) {
                 nextEpisodeMinutesOptions.forEach { minutes ->
                     DialogOption(
-                        text = if (minutes == 0) "Inmediatamente" else "$minutes minutos después de empezar",
+                        text = if (minutes == 0) "Immediately" else "$minutes minutes after playback starts",
                         selected = forkSettings.nextEpisodePrefetchMinutes == minutes,
                         onClick = {
                             ForkSettingsRepository.setNextEpisodePrefetchMinutes(minutes)
@@ -277,7 +277,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     if (showAnimeUpscalerDialog) {
         DialogSurface(
             onDismissRequest = { showAnimeUpscalerDialog = false },
-            title = "Modo de Anime4K",
+            title = "Anime4K mode",
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -308,7 +308,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     if (showPrefetchCountDialog) {
         DialogSurface(
             onDismissRequest = { showPrefetchCountDialog = false },
-            title = "Cantidad de títulos",
+            title = "Number of titles",
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -316,7 +316,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
             ) {
                 prefetchCountOptions.forEach { count ->
                     DialogOption(
-                        text = "$count títulos",
+                        text = "$count titles",
                         selected = forkSettings.continueWatchingPrefetchCount == count,
                         onClick = {
                             ForkSettingsRepository.setContinueWatchingPrefetchCount(count)
@@ -338,7 +338,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     if (showPrefetchTtlDialog) {
         DialogSurface(
             onDismissRequest = { showPrefetchTtlDialog = false },
-            title = "Duración de la caché",
+            title = "Cache duration",
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -346,7 +346,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
             ) {
                 prefetchTtlOptions.forEach { hours ->
                     DialogOption(
-                        text = "$hours horas",
+                        text = "$hours hours",
                         selected = forkSettings.continueWatchingPrefetchTtlHours == hours,
                         onClick = {
                             ForkSettingsRepository.setContinueWatchingPrefetchTtlHours(hours)
@@ -368,7 +368,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     if (showMuxedSubtitleLanguagesDialog) {
         DialogSurface(
             onDismissRequest = { showMuxedSubtitleLanguagesDialog = false },
-            title = "Idiomas a mostrar",
+            title = "Languages to show",
         ) {
             Column(
                 modifier = Modifier
@@ -378,7 +378,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DialogOption(
-                    text = "Todos los idiomas",
+                    text = "All languages",
                     selected = forkSettings.muxedSubtitleLanguages.isEmpty(),
                     onClick = ForkSettingsRepository::clearMuxedSubtitleLanguages,
                 )
@@ -404,7 +404,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     if (showEmbeddedSubtitleHelpDialog) {
         DialogSurface(
             onDismissRequest = { showEmbeddedSubtitleHelpDialog = false },
-            title = "Hacer funcionar la extracción",
+            title = "Making extraction work",
         ) {
             Column(
                 modifier = Modifier
@@ -414,27 +414,35 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Nuvio2o77 no incluye FFmpeg. La extracción solo funciona si FFmpeg está instalado y la app puede encontrarlo.",
+                    text = "Nuvio2o77 does not bundle FFmpeg. Extraction only works if FFmpeg is installed and the app can find it. Only text tracks are supported (SRT, ASS/SSA, WebVTT).",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "1. Instala FFmpeg:\n• Windows: winget install --id Gyan.FFmpeg -e\n• Linux (Ubuntu/Debian): sudo apt install ffmpeg",
+                    text = "1. Install FFmpeg:\n• Windows: winget install --id Gyan.FFmpeg -e\n• Linux (Ubuntu/Debian): sudo apt install ffmpeg",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "2. Comprueba que responde ejecutando: ffmpeg -version",
+                    text = "2. Check that it responds by running in a terminal:\nffmpeg -version",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "3. Reinicia Nuvio2o77. Busca FFmpeg en la variable NUVIO_FFMPEG, junto al ejecutable (o en una carpeta ffmpeg), en el PATH y en las rutas habituales de WinGet, Chocolatey y Program Files.",
+                    text = "3. Where to place it (Nuvio2o77 checks these in order):\n" +
+                        "• NUVIO_FFMPEG environment variable with the full path to the executable, e.g. C:\\ffmpeg\\bin\\ffmpeg.exe.\n" +
+                        "• The app folder: C:\\Program Files\\Nuvio2o77\\ffmpeg.exe or C:\\Program Files\\Nuvio2o77\\ffmpeg\\ffmpeg.exe. On Linux, next to the Nuvio executable or the AppImage.\n" +
+                        "• Your system PATH.\n" +
+                        "• Usual installs: %LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\ffmpeg.exe, C:\\Program Files\\ffmpeg\\bin\\ffmpeg.exe, C:\\ProgramData\\chocolatey\\bin\\ffmpeg.exe, C:\\ffmpeg\\bin\\ffmpeg.exe. On Linux: /usr/bin, /usr/local/bin, /snap/bin, /opt/homebrew/bin and /opt/local/bin.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "4. Abre el menú de subtítulos del reproductor y usa el botón de descarga en una pista integrada.",
+                    text = "4. Restart Nuvio2o77 after installing, moving or updating FFmpeg so it picks up the new location.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "Solo se extraen pistas de texto (SRT, ASS/SSA y WebVTT). Las pistas de imagen como PGS, VobSub o DVB necesitan OCR y no son compatibles.",
+                    text = "5. Open the player's subtitle menu and use the download button on an embedded track.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "Image tracks such as PGS, VobSub or DVB need OCR and are not supported.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -450,7 +458,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
 }
 
 private fun muxedSubtitleFilterLabel(selected: Set<String>): String {
-    if (selected.isEmpty()) return "Todos los idiomas"
+    if (selected.isEmpty()) return "All languages"
     return MuxedSubtitleLanguageOptions
         .filter { it.code in selected }
         .joinToString(", ") { it.label }

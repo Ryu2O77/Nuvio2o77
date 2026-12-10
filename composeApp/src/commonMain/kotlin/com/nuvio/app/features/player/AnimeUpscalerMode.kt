@@ -18,20 +18,20 @@ enum class AnimeUpscalerMode(
     FAST(
         index = 0,
         storageKey = "fast",
-        label = "Rápido",
-        description = "Para PCs modestos y portátiles",
+        label = "Fast",
+        description = "For modest PCs and laptops",
     ),
     LINE_RECOVERY(
         index = 1,
         storageKey = "line_recovery",
-        label = "Suave y claro",
-        description = "Líneas suaves y detalle equilibrado",
+        label = "Smooth & Clear",
+        description = "Smooth lines and balanced detail",
     ),
     SHARP_DETAIL(
         index = 2,
         storageKey = "sharp_detail",
-        label = "Nítido y detallado",
-        description = "Máxima claridad y líneas finas",
+        label = "Sharp & Detailed",
+        description = "Maximum clarity and fine lines",
     );
 
     companion object {

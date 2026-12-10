@@ -989,10 +989,10 @@ internal fun settingsSearchEntries(
         category = forkCategoryLabel,
     )
     listOf(
-        PlaybackSearchRow("fork-anime4k", "Anime4K", "Shaders de mejora para anime", "Anime4K"),
-        PlaybackSearchRow("fork-embedded-subtitles", "Extracción de subtítulos integrados", "Experimental, desactivada por defecto y requiere FFmpeg", "Subtítulos integrados (experimental)"),
-        PlaybackSearchRow("fork-subtitle-drag-drop", "Arrastrar y soltar subtítulos", "Permite soltar subtítulos sobre el reproductor", "Subtítulos externos"),
-        PlaybackSearchRow("fork-prefetch", "Precargar streams de Continuar viendo", "Descarga fuentes en segundo plano", "Continuar viendo"),
+        PlaybackSearchRow("fork-anime4k", "Anime4K", "Anime enhancement shaders", "Anime4K"),
+        PlaybackSearchRow("fork-embedded-subtitles", "Embedded subtitle extraction", "Experimental, off by default and requires FFmpeg", "Embedded subtitles (experimental)"),
+        PlaybackSearchRow("fork-subtitle-drag-drop", "Subtitle drag and drop", "Lets you drop subtitles onto the player", "External subtitles"),
+        PlaybackSearchRow("fork-prefetch", "Prefetch Continue Watching streams", "Downloads sources in the background", "Continue Watching"),
     ).forEach { row ->
         addRow(
             page = SettingsPage.Fork,
