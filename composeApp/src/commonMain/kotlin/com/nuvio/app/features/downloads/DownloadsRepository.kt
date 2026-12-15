@@ -132,6 +132,21 @@ object DownloadsRepository {
         removeDownloads(_uiState.value.items.filter { it.isPrefetchCache })
     }
 
+    /**
+     * Elimina la caché de video de un episodio concreto, conservando el resto
+     * (por ejemplo, el próximo episodio ya precargado).
+     */
+    fun removePrefetchCacheForVideo(videoId: String) {
+        ensureLoaded()
+        val normalizedVideoId = videoId.trim()
+        if (normalizedVideoId.isEmpty()) return
+        removeDownloads(
+            _uiState.value.items.filter { item ->
+                item.isPrefetchCache && item.videoId == normalizedVideoId
+            },
+        )
+    }
+
     fun playableLocalFileUri(item: DownloadItem): String? {
         ensureLoaded()
         if (item.status != DownloadStatus.Completed) return null

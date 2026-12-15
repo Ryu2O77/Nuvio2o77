@@ -13,6 +13,7 @@ internal actual object ForkSettingsStorage {
     private const val nextEpisodeMinutesKey = "nuvio_fork_next_episode_prefetch_minutes"
     private const val nextEpisodeThumbnailHiddenKey = "nuvio_fork_next_episode_thumbnail_hidden"
     private const val nextEpisodeTitleHiddenKey = "nuvio_fork_next_episode_title_hidden"
+    private const val videoCacheReleaseKey = "nuvio_fork_video_cache_release_on_close"
     private const val muxedSubtitleBadgeEnabledKey = "nuvio_fork_muxed_subtitle_badge_enabled"
     private const val muxedSubtitleLanguagesKey = "nuvio_fork_muxed_subtitle_languages"
     private const val embeddedSubtitleDownloadEnabledKey = "nuvio_fork_embedded_subtitle_download_enabled"
@@ -98,6 +99,13 @@ internal actual object ForkSettingsStorage {
 
     actual fun saveNextEpisodeTitleHidden(hidden: Boolean) {
         defaults.setBool(hidden, forKey = nextEpisodeTitleHiddenKey)
+    }
+
+    actual fun loadVideoCacheReleaseOnPlayerClose(): String? =
+        if (hasKey(videoCacheReleaseKey)) defaults.stringForKey(videoCacheReleaseKey) else null
+
+    actual fun saveVideoCacheReleaseOnPlayerClose(mode: String) {
+        defaults.setObject(mode, forKey = videoCacheReleaseKey)
     }
 
     actual fun loadMuxedSubtitleBadgeEnabled(): Boolean? =

@@ -4,6 +4,27 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * What to do with the prefetched next-episode video cache when the player closes.
+ */
+enum class VideoCacheReleaseMode(
+    val label: String,
+    val description: String,
+) {
+    OFF(
+        label = "Keep the cache",
+        description = "The cached videos stay on disk until they expire or you clear them.",
+    ),
+    WATCHED_EPISODE(
+        label = "Delete the watched episode",
+        description = "Removes the episode you just watched and keeps the prefetched next one.",
+    ),
+    ALL(
+        label = "Delete all cached videos",
+        description = "Removes every prefetched video when the player closes.",
+    ),
+}
+
 data class ForkSettingsUiState(
     val subtitleDragDropEnabled: Boolean = true,
     val subtitleLoadFileEnabled: Boolean = true,
@@ -15,6 +36,8 @@ data class ForkSettingsUiState(
     val nextEpisodePrefetchMinutes: Int = ForkSettingsRepository.DefaultNextEpisodePrefetchMinutes,
     val nextEpisodeThumbnailHidden: Boolean = false,
     val nextEpisodeTitleHidden: Boolean = false,
+    /** Video cache cleanup applied when the player screen is closed. */
+    val videoCacheReleaseOnPlayerClose: VideoCacheReleaseMode = VideoCacheReleaseMode.WATCHED_EPISODE,
     /** Experimental embedded-subtitle extraction. Off by default; desktop-only and needs FFmpeg. */
     val embeddedSubtitleDownloadEnabled: Boolean = false,
     /** Shows the on-demand "SUBS" button in each stream row. */
@@ -63,6 +86,9 @@ object ForkSettingsRepository {
             ),
             nextEpisodeThumbnailHidden = ForkSettingsStorage.loadNextEpisodeThumbnailHidden() ?: false,
             nextEpisodeTitleHidden = ForkSettingsStorage.loadNextEpisodeTitleHidden() ?: false,
+            videoCacheReleaseOnPlayerClose = parseVideoCacheReleaseMode(
+                ForkSettingsStorage.loadVideoCacheReleaseOnPlayerClose(),
+            ),
             embeddedSubtitleDownloadEnabled =
                 ForkSettingsStorage.loadEmbeddedSubtitleDownloadEnabled() ?: false,
             muxedSubtitleBadgeEnabled = ForkSettingsStorage.loadMuxedSubtitleBadgeEnabled() ?: true,
@@ -145,6 +171,13 @@ object ForkSettingsRepository {
         ForkSettingsStorage.saveNextEpisodeTitleHidden(hidden)
     }
 
+    fun setVideoCacheReleaseOnPlayerClose(mode: VideoCacheReleaseMode) {
+        ensureLoaded()
+        if (_uiState.value.videoCacheReleaseOnPlayerClose == mode) return
+        _uiState.value = _uiState.value.copy(videoCacheReleaseOnPlayerClose = mode)
+        ForkSettingsStorage.saveVideoCacheReleaseOnPlayerClose(mode.name)
+    }
+
     fun setEmbeddedSubtitleDownloadEnabled(enabled: Boolean) {
         ensureLoaded()
         if (_uiState.value.embeddedSubtitleDownloadEnabled == enabled) return
@@ -175,6 +208,10 @@ object ForkSettingsRepository {
         _uiState.value = _uiState.value.copy(muxedSubtitleLanguages = emptySet())
         ForkSettingsStorage.saveMuxedSubtitleLanguages("")
     }
+
+    private fun parseVideoCacheReleaseMode(raw: String?): VideoCacheReleaseMode =
+        VideoCacheReleaseMode.entries.firstOrNull { it.name == raw?.trim() }
+            ?: VideoCacheReleaseMode.WATCHED_EPISODE
 
     private fun parseLanguageCodes(raw: String?): Set<String> =
         raw

@@ -8,6 +8,7 @@ import com.nuvio.app.features.downloads.DownloadStatus
 import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.downloads.isSupportedDownloadUrl
 import com.nuvio.app.features.fork.ForkSettingsRepository
+import com.nuvio.app.features.fork.VideoCacheReleaseMode
 import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import com.nuvio.app.isCloudLibraryContinueWatchingItem
 import kotlinx.coroutines.CoroutineScope
@@ -186,6 +187,35 @@ internal object ContinueWatchingStreamsPrefetcher {
         videoPrefetchJob = null
         activeVideoPrefetchVideoId = null
         pausedByPlaybackPressure = false
+    }
+
+    /**
+     * Aplica el ajuste de liberación de caché de video cuando la pantalla del
+     * reproductor sale de composición. Se espera un momento antes de borrar porque
+     * mpv todavía mantiene el archivo abierto y Windows no permite eliminarlo.
+     */
+    fun releaseVideoCacheOnPlayerClose(watchedVideoId: String?) {
+        ForkSettingsRepository.ensureLoaded()
+        val mode = ForkSettingsRepository.uiState.value.videoCacheReleaseOnPlayerClose
+        if (mode == VideoCacheReleaseMode.OFF) return
+        val videoId = watchedVideoId?.trim().orEmpty()
+        if (mode == VideoCacheReleaseMode.ALL) {
+            // Do not let an in-flight prefetch enqueue a new download after the clear.
+            cancelVideoPrefetch()
+        }
+        scope.launch {
+            delay(1_500L)
+            runCatchingUnlessCancelled {
+                when (mode) {
+                    VideoCacheReleaseMode.OFF -> Unit
+                    VideoCacheReleaseMode.WATCHED_EPISODE ->
+                        if (videoId.isNotEmpty()) DownloadsRepository.removePrefetchCacheForVideo(videoId)
+                    VideoCacheReleaseMode.ALL -> DownloadsRepository.clearPrefetchCache()
+                }
+            }.onFailure { error ->
+                log.d(error) { "Video cache release failed" }
+            }
+        }
     }
 
     /** El próximo episodio cambió: descarta una precarga antigua que ya no sirve. */

@@ -39,6 +39,7 @@ import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.p2p.P2pStreamingEngine
+import com.nuvio.app.features.streams.ContinueWatchingStreamsPrefetcher
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import nuvio.composeapp.generated.resources.Res
@@ -94,6 +95,13 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
     val runtime = remember { PlayerScreenRuntime(args) }
     runtime.args = args
     val controllerScope = rememberCoroutineScope()
+
+    // Applies the fork cache-release setting when the player screen is closed.
+    DisposableEffect(runtime) {
+        onDispose {
+            ContinueWatchingStreamsPrefetcher.releaseVideoCacheOnPlayerClose(runtime.activeVideoId)
+        }
+    }
 
     // While the player is on screen, keyboard arrows and the gamepad drive playback (seek, volume,
     // play/pause, modals) instead of moving focus around the hidden app shell behind it.

@@ -13,6 +13,7 @@ internal actual object ForkSettingsStorage {
     private const val nextEpisodeMinutesKey = "next_episode_prefetch_minutes"
     private const val nextEpisodeThumbnailHiddenKey = "next_episode_thumbnail_hidden"
     private const val nextEpisodeTitleHiddenKey = "next_episode_title_hidden"
+    private const val videoCacheReleaseKey = "video_cache_release_on_close"
     private const val muxedSubtitleBadgeEnabledKey = "muxed_subtitle_badge_enabled"
     private const val muxedSubtitleLanguagesKey = "muxed_subtitle_languages"
     private const val embeddedSubtitleDownloadEnabledKey = "embedded_subtitle_download_enabled"
@@ -95,6 +96,13 @@ internal actual object ForkSettingsStorage {
 
     actual fun saveNextEpisodeTitleHidden(hidden: Boolean) {
         store.putBoolean(nextEpisodeTitleHiddenKey, hidden)
+    }
+
+    actual fun loadVideoCacheReleaseOnPlayerClose(): String? =
+        if (store.contains(videoCacheReleaseKey)) store.getString(videoCacheReleaseKey) else null
+
+    actual fun saveVideoCacheReleaseOnPlayerClose(mode: String) {
+        store.putString(videoCacheReleaseKey, mode)
     }
 
     actual fun loadMuxedSubtitleBadgeEnabled(): Boolean? =

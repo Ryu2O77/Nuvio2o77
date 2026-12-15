@@ -87,6 +87,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 - Prefetch **Continue Watching** streams, with configurable item count and cache lifetime.
 - Prefetch next-episode sources as soon as the next episode is known.
 - Optional **next-episode video cache**, with a configurable start delay and automatic pause when current playback needs bandwidth.
+- Configurable video-cache cleanup when the player closes: keep it, delete only the watched episode, or delete every cached video.
 - Compact next-episode popup: hide the thumbnail, the title, or both separately.
 - Native player reuse when changing episodes (Windows).
 
@@ -113,6 +114,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 | Continue Watching prefetch | ✅ | ✅ |
 | Next-episode prefetch | ✅ | ✅ |
 | Next-episode video cache | ✅ | ✅ |
+| Video-cache cleanup when the player closes | ✅ | ✅ |
 | Compact next-episode popup | ✅ | ✅ |
 | Stream search by file name | ✅ | ✅ |
 | Native player reuse on episode change | ✅ | — |

@@ -1041,6 +1041,7 @@ internal fun settingsSearchEntries(
         PlaybackSearchRow("fork-embedded-subtitles", "Embedded subtitle extraction", "Experimental, off by default and requires FFmpeg", "Embedded subtitles (experimental)"),
         PlaybackSearchRow("fork-subtitle-drag-drop", "Subtitle drag and drop", "Lets you drop subtitles onto the player", "External subtitles"),
         PlaybackSearchRow("fork-prefetch", "Prefetch Continue Watching streams", "Downloads sources in the background", "Continue Watching"),
+        PlaybackSearchRow("fork-video-cache-release", "Release video cache on close", "Deletes the watched episode or every cached video when the player closes", "Next episode"),
     ).forEach { row ->
         addRow(
             page = SettingsPage.Fork,

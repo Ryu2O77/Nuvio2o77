@@ -26,6 +26,7 @@ import com.nuvio.app.core.ui.DialogSurface
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.fork.ForkSettingsRepository
+import com.nuvio.app.features.fork.VideoCacheReleaseMode
 import com.nuvio.app.features.player.AnimeUpscalerMode
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.streams.ContinueWatchingStreamsPrefetcher
@@ -58,6 +59,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
     var showPrefetchCountDialog by remember { mutableStateOf(false) }
     var showPrefetchTtlDialog by remember { mutableStateOf(false) }
     var showNextEpisodeMinutesDialog by remember { mutableStateOf(false) }
+    var showVideoCacheReleaseDialog by remember { mutableStateOf(false) }
     var showMuxedSubtitleLanguagesDialog by remember { mutableStateOf(false) }
     var showEmbeddedSubtitleHelpDialog by remember { mutableStateOf(false) }
 
@@ -231,6 +233,13 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 }
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(
+                    title = "Release video cache on close",
+                    description = forkSettings.videoCacheReleaseOnPlayerClose.description,
+                    isTablet = isTablet,
+                    onClick = { showVideoCacheReleaseDialog = true },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsNavigationRow(
                     title = "Clear video cache",
                     description = "Removes the prefetched next-episode videos.",
                     isTablet = isTablet,
@@ -269,6 +278,37 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 DialogButton(
                     text = stringResource(Res.string.action_done),
                     onClick = { showNextEpisodeMinutesDialog = false },
+                )
+            }
+        }
+    }
+
+    if (showVideoCacheReleaseDialog) {
+        DialogSurface(
+            onDismissRequest = { showVideoCacheReleaseDialog = false },
+            title = "Release video cache on close",
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                VideoCacheReleaseMode.entries.forEach { mode ->
+                    DialogOption(
+                        text = mode.label,
+                        description = mode.description,
+                        selected = forkSettings.videoCacheReleaseOnPlayerClose == mode,
+                        onClick = {
+                            ForkSettingsRepository.setVideoCacheReleaseOnPlayerClose(mode)
+                            showVideoCacheReleaseDialog = false
+                        },
+                    )
+                }
+            }
+
+            DialogButtons {
+                DialogButton(
+                    text = stringResource(Res.string.action_done),
+                    onClick = { showVideoCacheReleaseDialog = false },
                 )
             }
         }
