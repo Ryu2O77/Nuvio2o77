@@ -20,6 +20,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.URI
@@ -199,7 +200,6 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |
                 |object ImdbEpisodeRatingsConfig {
                 |    const val IMDB_RATINGS_API_BASE_URL = "${props.getProperty("IMDB_RATINGS_API_BASE_URL", "")}" 
-                |    const val IMDB_TAPFRAME_API_BASE_URL = "${props.getProperty("IMDB_TAPFRAME_API_BASE_URL", "")}" 
                 |}
                 """.trimMargin()
             )
@@ -511,6 +511,7 @@ val iosDistributionSourceDir = if (iosDistribution == "full") {
 }
 val iosFrameworkBundleId = "com.nuvio.media"
 val nuvioEngineAppleFramework = rootProject.file("../nuvio-engine/platform/apple/NuvioEngine.xcframework")
+val nuvioUsenetAppleFramework = rootProject.file("../nuvio-usenet-engine/build/ios/NuvioUsenet.xcframework")
 val fullCommonSourceDir = project.file("src/fullCommonMain/kotlin")
 val fullPluginSourceDir = fullCommonSourceDir.resolve("com/nuvio/app/features/plugins")
 val fullTrailerSourceDir = fullCommonSourceDir.resolve("com/nuvio/app/features/trailer")
@@ -678,6 +679,7 @@ val macosPlayerBridgeCommand = if (missingMacosPlayerBridgeInputs.isNotEmpty()) 
           -I${shellQuote(macosLibmpvHeaders.asFile.absolutePath)} \
           -L"${'$'}{SWIFT_LIB}" \
           -L/usr/lib/swift \
+          -framework UniformTypeIdentifiers \
           -framework AppKit \
           -framework IOKit \
           -framework OpenGL \
@@ -1058,15 +1060,22 @@ abstract class DownloadAudioSyncRuntimeTask : DefaultTask() {
     @get:Input
     abstract val sha256: Property<String>
 
+    @get:Input
+    abstract val fileName: Property<String>
+
     @get:OutputFile
     abstract val outputFile: RegularFileProperty
+
+    init {
+        fileName.convention(version.map { "sherpa-onnx-$it.aar" })
+    }
 
     @TaskAction
     fun download() {
         val aar = outputFile.get().asFile
         aar.parentFile.mkdirs()
         val partial = File(aar.path + ".part")
-        val url = URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v${version.get()}/sherpa-onnx-${version.get()}.aar")
+        val url = URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v${version.get()}/${fileName.get()}")
         try {
             url.toURL().openConnection().apply {
                 connectTimeout = 30_000
@@ -1093,8 +1102,62 @@ val downloadAudioSyncRuntime = tasks.register<DownloadAudioSyncRuntimeTask>("dow
     outputFile.set(sherpaOnnxAar)
 }
 
+val sherpaOnnxDesktopJars = buildMap {
+    put("sherpa-onnx-jvm-$sherpaOnnxVersion.jar", "77b7b047fade4eadada96b568eb92615049aaf1dc317c7244e46c1ea38b9a63b")
+    when {
+        isLinuxHost -> put(
+            "sherpa-onnx-native-lib-linux-x64-$sherpaOnnxVersion.jar",
+            "30c93b59381113f9c20aedbbf9fc1ad399158f6bc03dddc0f8934a6e28e069ba",
+        )
+        isWindowsHost -> put(
+            "sherpa-onnx-native-lib-win-x64-$sherpaOnnxVersion.jar",
+            "33fbdbd5410e9ba9bdda94aa164ec8f7825bb49246420d8ce9bdd88219d97039",
+        )
+        isMacHost -> {
+            put(
+                "sherpa-onnx-native-lib-osx-aarch64-$sherpaOnnxVersion.jar",
+                "42e272180c8836127f024f3335d7afcdfb30fe0164b78330d5d449034e34ce34",
+            )
+            put(
+                "sherpa-onnx-native-lib-osx-x64-$sherpaOnnxVersion.jar",
+                "9190c28951d85efdbd376bae6b6dff12993311ad605945289e8459bf9c886a96",
+            )
+        }
+    }
+}
+val downloadDesktopAudioSyncRuntime = sherpaOnnxDesktopJars.map { (jarName, jarSha256) ->
+    tasks.register<DownloadAudioSyncRuntimeTask>("downloadDesktopAudioSyncRuntime-${jarName.removeSuffix(".jar")}") {
+        version.set(sherpaOnnxVersion)
+        sha256.set(jarSha256)
+        fileName.set(jarName)
+        outputFile.set(layout.buildDirectory.file("audio-sync/desktop/$jarName"))
+    }
+}
+
+val desktopLauncher = javaToolchains.launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(25))
+}
+
+tasks.withType<KotlinJvmCompile>().matching { it.name.endsWith("KotlinDesktop") }.configureEach {
+    kotlinJavaToolchain.toolchain.use(desktopLauncher)
+}
+
+tasks.withType<JavaExec>().matching { it.name == "desktopRun" }.configureEach {
+    javaLauncher.set(desktopLauncher)
+}
+
 tasks.withType<org.gradle.api.tasks.testing.Test>().matching { it.name == "desktopTest" }.configureEach {
+    javaLauncher.set(desktopLauncher)
     jvmArgs("--add-opens=java.desktop/java.awt.event=ALL-UNNAMED")
+    doFirst {
+        val profile = Files.createTempDirectory(temporaryDir.toPath(), "profile-").toFile()
+        systemProperty("user.home", profile.absolutePath)
+        environment("HOME", profile.absolutePath)
+        environment("XDG_CONFIG_HOME", profile.resolve("config").absolutePath)
+        environment("XDG_CACHE_HOME", profile.resolve("cache").absolutePath)
+        environment("APPDATA", profile.resolve("Roaming").absolutePath)
+        environment("LOCALAPPDATA", profile.resolve("Local").absolutePath)
+    }
 }
 
 kotlin {
@@ -1132,6 +1195,7 @@ kotlin {
             "ios-arm64_x86_64-simulator"
         }
         val nuvioEngineSliceDirectory = nuvioEngineAppleFramework.resolve(nuvioEngineSlice)
+        val nuvioUsenetSliceDirectory = nuvioUsenetAppleFramework.resolve(nuvioEngineSlice)
         iosTarget.compilations.getByName("main") {
             cinterops {
                 create("commoncrypto") {
@@ -1150,6 +1214,14 @@ kotlin {
                         defFile(project.file("src/nativeInterop/cinterop/nuvioengine.def"))
                         compilerOpts("-I${nuvioEngineSliceDirectory.resolve("Headers").absolutePath}")
                         extraOpts("-libraryPath", nuvioEngineSliceDirectory.absolutePath)
+                    }
+                    check(nuvioUsenetSliceDirectory.resolve("libnuvio_usenet.a").isFile) {
+                        "Run scripts/prepare-ios-dependencies.sh for the Usenet engine XCFramework before compiling iOS Full."
+                    }
+                    create("nuviousenet") {
+                        defFile(project.file("src/nativeInterop/cinterop/nuviousenet.def"))
+                        compilerOpts("-I${nuvioUsenetSliceDirectory.resolve("Headers").absolutePath}")
+                        extraOpts("-libraryPath", nuvioUsenetSliceDirectory.absolutePath)
                     }
                 }
                 configureEach {
@@ -1177,6 +1249,7 @@ kotlin {
             if (iosDistribution == "full") {
                 linkerOpts(
                     "-lc++",
+                    "-lresolv",
                     "-framework", "Security",
                     "-framework", "SystemConfiguration",
                     "-framework", "CoreFoundation",
@@ -1188,6 +1261,9 @@ kotlin {
             val testEntitlements = project.file("src/iosTest/resources/keychain-test.entitlements")
             iosTarget.binaries.withType<TestExecutable>().configureEach {
                 linkerOpts("-sectcreate", "__TEXT", "__entitlements", testEntitlements.absolutePath)
+                if (iosDistribution == "full") {
+                    linkerOpts("-framework", "Security", "-framework", "SystemConfiguration")
+                }
                 linkTaskProvider.configure { inputs.file(testEntitlements) }
             }
         }
@@ -1198,6 +1274,7 @@ kotlin {
             kotlin.srcDir(generatedRuntimeConfigDir)
         }
         androidMain {
+            kotlin.srcDir("src/jvmSharedMain/kotlin")
             kotlin.srcDir(project.file(androidDistributionSourceDir))
             if (androidDistribution == "full") {
                 kotlin.srcDir(fullCommonSourceDir)
@@ -1244,6 +1321,7 @@ kotlin {
             }
         }
         val desktopMain by getting {
+            kotlin.srcDir("src/jvmSharedMain/kotlin")
             kotlin.srcDir(fullPluginSourceDir)
             kotlin.srcDir(fullTrailerSourceDir)
             kotlin.srcDir(
@@ -1261,12 +1339,19 @@ kotlin {
                 }
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.ktor.client.cio)
+                implementation("com.google.re2j:re2j:1.8")
                 implementation("com.squareup.okhttp3:okhttp:4.12.0")
                 implementation(libs.quickjs.kt)
                 implementation(libs.ksoup)
                 implementation(libs.sentry.jvm)
                 implementation(libs.jna)
-                implementation(files("libs/nuvio-engine-jvm-0.1.6.jar"))
+                implementation(libs.dbus.java.core)
+                implementation(libs.dbus.java.transport.native.unixsocket)
+                implementation(files("libs/nuvio-engine-jvm-0.1.8.jar"))
+                implementation(
+                    files(downloadDesktopAudioSyncRuntime.map { task -> task.flatMap { it.outputFile } })
+                        .builtBy(downloadDesktopAudioSyncRuntime),
+                )
             }
         }
         val androidHostTest by getting {
@@ -1303,6 +1388,9 @@ kotlin {
             implementation(compose.materialIconsExtended)
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
+            implementation(libs.compottie.lite.get().copy()) {
+                exclude(group = "org.jetbrains.skiko", module = "skiko")
+            }
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
@@ -1342,6 +1430,7 @@ tasks.matching {
 
 compose.desktop {
     application {
+        javaHome = desktopLauncher.get().metadata.installationPath.asFile.absolutePath
         mainClass = "com.nuvio.app.MainKt"
         val smokePlayerUrl = providers.gradleProperty("nuvio.desktop.smokePlayerUrl").orNull
             ?: System.getenv("NUVIO_DESKTOP_SMOKE_PLAYER_URL")
@@ -1388,6 +1477,9 @@ compose.desktop {
                 "java.net.http",
                 "jdk.accessibility",
                 "jdk.httpserver",
+                "jdk.management",
+                "jdk.net",
+                "jdk.security.auth",
                 "jdk.unsupported",
             )
             macOS {
@@ -1428,7 +1520,7 @@ compose.desktop {
                 }
             }
             windows {
-                iconFile.set(project.file("src/desktopMain/resources/icons/nuvio-app-icon-transparent.ico"))
+                iconFile.set(project.file("src/desktopMain/resources/icons/app-icon-original-transparent.ico"))
                 upgradeUuid = windowsMsiUpgradeUuid
                 shortcut = true
                 menu = true

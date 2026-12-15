@@ -5,8 +5,9 @@ import com.nuvio.app.core.storage.DesktopCache
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal fun interface NativePlayerEventSink {
+internal interface NativePlayerEventSink {
     fun onPlayerEvent(type: String, value: Double)
+    fun onPlayerLog(prefix: String, level: Int, text: String)
 }
 
 internal object NativePlayerBridge {
@@ -57,8 +58,10 @@ internal object NativePlayerBridge {
         hostViewPtr: Long,
         sourceUrl: String,
         headerLines: Array<String>,
+        lavfOptions: String,
         playWhenReady: Boolean,
         initialPositionMs: Long,
+        initialProgressFraction: Float,
         controlsPageUrl: String,
         decoderPriority: Int,
         nvidiaRtxSuperResolutionEnabled: Boolean,
@@ -72,6 +75,7 @@ internal object NativePlayerBridge {
         handle: Long,
         sourceUrl: String,
         headerLines: Array<String>,
+        lavfOptions: String,
         playWhenReady: Boolean,
         initialPositionMs: Long,
     ): Boolean
@@ -86,12 +90,13 @@ internal object NativePlayerBridge {
         handle: Long,
         sourceUrl: String,
         headerLines: Array<String>,
+        lavfOptions: String,
         playWhenReady: Boolean,
         initialPositionMs: Long,
     ): Boolean {
         if (DesktopHostOs.current != DesktopHostOs.WINDOWS) return false
         return runCatching {
-            loadFileNative(handle, sourceUrl, headerLines, playWhenReady, initialPositionMs)
+            loadFileNative(handle, sourceUrl, headerLines, lavfOptions, playWhenReady, initialPositionMs)
         }.getOrDefault(false)
     }
 
@@ -147,6 +152,7 @@ internal object NativePlayerBridge {
         width: Int,
         height: Int,
     )
+    external fun macosVideoApplications(): Array<String>
     external fun setMacosWindowFullscreen(windowViewPtr: Long, fullscreen: Boolean)
 
     external fun setSubtitleVisible(handle: Long, visible: Boolean)
@@ -178,10 +184,7 @@ internal object NativePlayerBridge {
     external fun shutdownWebView2Warmup()
     external fun setWindowsDisplaySleepInhibited(inhibited: Boolean): Boolean
 
-    val controlsPageUrl: String by lazy {
-        ensureLoaded()
-        controlsPageAssets.url
-    }
+    val controlsPageUrl: String get() = controlsPageAssets.url
     private val controlsPageAssets: ControlsPageAssets by lazy { exportControlsPageAssets() }
 
     fun preloadAsync() {

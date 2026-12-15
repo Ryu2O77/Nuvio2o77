@@ -15,6 +15,8 @@ interface PlayerEngineController {
     }
     fun seekBy(offsetMs: Long)
     fun retry()
+    /** Reloads the current stream with the audio track disabled (e.g. missing ClearKey audio key). */
+    fun playWithoutAudio() {}
     fun setPlaybackSpeed(speed: Float)
     fun setMuted(muted: Boolean) {}
     /** Adjusts output volume by [deltaFraction] on a 0..1 scale; true when the platform applied it. */
@@ -149,6 +151,10 @@ data class PlayerControlsState(
     val pauseLabel: String = "Pause",
     val closeLabel: String = "Close player",
     val mutedLabel: String = "",
+    val muteLabel: String = "Mute",
+    val unmuteLabel: String = "Unmute",
+    val showRemainingTimeLabel: String = "Show remaining time",
+    val showElapsedTimeLabel: String = "Show elapsed time",
     val volumeLevelLabelFormat: String = "",
     val lockLabel: String = "Lock player controls",
     val unlockLabel: String = "Unlock player controls",
@@ -202,6 +208,7 @@ data class PlayerControlsState(
     val downloadCurrentSubtitleLabel: String = "Download current subtitle",
     val downloadEmbeddedSubtitleLabel: String = "Download embedded subtitle (experimental, requires FFmpeg)",
     val experimentalBadgeLabel: String = "EXP",
+    val noSubtitlesLabel: String = "No subtitles found",
     val subtitleDelayLabel: String = "Subtitle Delay",
     val resetLabel: String = "Reset",
     val autoSyncLabel: String = "Auto Sync",
@@ -282,6 +289,7 @@ data class PlayerControlsState(
     val nextEpisodeStatus: String = "",
     val nextEpisodeActionLabel: String = "Play",
     val nextEpisodePlayable: Boolean = false,
+    val nextEpisodeExitLabel: String = "",
     val showSubmitIntro: Boolean = false,
     val showVideoSettings: Boolean = false,
     val showSources: Boolean = false,
@@ -342,6 +350,7 @@ data class PlayerControlsState(
     val autoSyncedLabel: String = "Auto synced",
     val subtitleSyncState: String = "",
     val subtitleSyncStateLabel: String = "",
+    val subtitleSyncStatusTitle: String = "Auto sync status",
     val streamInfoLabel: String = "Stream info",
     val streamInfoSections: List<PlayerControlInfoSection> = emptyList(),
 )
@@ -473,12 +482,15 @@ expect fun PlatformPlayerSurface(
     sourceAudioUrl: String? = null,
     sourceHeaders: Map<String, String> = emptyMap(),
     sourceResponseHeaders: Map<String, String> = emptyMap(),
+    // ClearKey DRM pairs (`kid:key,kid:key`, hex) of the stream, or null.
+    clearKeys: String? = null,
     externalSubtitles: List<com.nuvio.app.features.streams.StreamSubtitle> = emptyList(),
     streamType: String? = null,
     useYoutubeChunkedPlayback: Boolean = false,
     modifier: Modifier = Modifier,
     playWhenReady: Boolean = true,
     initialPositionMs: Long? = null,
+    initialProgressFraction: Float? = null,
     initialPositionRequestKey: String? = null,
     resizeMode: PlayerResizeMode = PlayerResizeMode.Fit,
     playbackEngine: AndroidPlaybackEngine? = null,

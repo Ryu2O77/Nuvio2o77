@@ -61,7 +61,11 @@ internal fun BoxScope.PlayerPlaybackOverlays(
     showNextEpisodeTitle: Boolean = true,
     onPlayNextEpisode: () -> Unit,
     onDismissNextEpisode: () -> Unit,
+    stillWatchingCountdown: Int?,
+    onContinueStillWatching: () -> Unit,
+    onExitStillWatching: () -> Unit,
     errorMessage: String?,
+    onPlayWithoutAudio: (() -> Unit)? = null,
     onDismissError: () -> Unit,
 ) {
     AnimatedVisibility(
@@ -131,18 +135,20 @@ internal fun BoxScope.PlayerPlaybackOverlays(
         )
     }
 
-    if (isSeries && !playerControlsLocked) {
+    if (isSeries && (!playerControlsLocked || stillWatchingCountdown != null)) {
         NextEpisodeCard(
             nextEpisode = nextEpisodeInfo,
-            visible = showNextEpisodeCard || nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null,
+            visible = showNextEpisodeCard || nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null ||
+                stillWatchingCountdown != null,
             isAutoPlaySearching = nextEpisodeAutoPlaySearching,
             autoPlaySourceName = nextEpisodeAutoPlaySourceName,
             autoPlayCountdownSec = nextEpisodeAutoPlayCountdown,
+            stillWatchingCountdownSec = stillWatchingCountdown,
             blurred = blurUnwatchedEpisodes && nextEpisodeInfo?.isWatched == false,
             showThumbnail = showNextEpisodeThumbnail,
             showTitle = showNextEpisodeTitle,
-            onPlayNext = onPlayNextEpisode,
-            onDismiss = onDismissNextEpisode,
+            onPlayNext = if (stillWatchingCountdown != null) onContinueStillWatching else onPlayNextEpisode,
+            onDismiss = if (stillWatchingCountdown != null) onExitStillWatching else onDismissNextEpisode,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = sliderEdgePadding, bottom = overlayBottomPadding),
@@ -152,6 +158,7 @@ internal fun BoxScope.PlayerPlaybackOverlays(
     if (errorMessage != null) {
         ErrorModal(
             message = errorMessage,
+            onPlayWithoutAudio = onPlayWithoutAudio,
             onDismiss = onDismissError,
         )
     }
