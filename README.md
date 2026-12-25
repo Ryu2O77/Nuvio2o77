@@ -160,7 +160,7 @@ Without FUSE:
 Downloading embedded text subtitles is experimental and **does not ship FFmpeg**. It is **disabled by default**; turn it on in **Settings → Nuvio2o77 → Embedded subtitles (experimental)**, where the in-app guide repeats these steps. Install FFmpeg yourself; the app looks for it in this order:
 
 1. The `NUVIO_FFMPEG` environment variable (absolute path to the executable).
-2. The app folder: `C:\Program Files\Nuvio2o77\ffmpeg.exe`, `C:\Program Files\Nuvio2o77\ffmpeg\ffmpeg.exe`, or `ffmpeg` next to the `Nuvio` executable on Linux.
+2. The app folder: `C:\Program Files\Nuvio2o77\ffmpeg.exe`, `C:\Program Files\Nuvio2o77\ffmpeg\ffmpeg.exe`, or `ffmpeg` next to the `Nuvio2o77` executable or the AppImage on Linux.
 3. Your system `PATH`.
 4. Common install locations: `%LOCALAPPDATA%\Microsoft\WinGet\Links\ffmpeg.exe`, `C:\Program Files\ffmpeg\bin\ffmpeg.exe`, `C:\ProgramData\chocolatey\bin\ffmpeg.exe`, `C:\ffmpeg\bin\ffmpeg.exe`, `/usr/bin`, `/usr/local/bin`, `/snap/bin`, `/opt/homebrew/bin`, and `/opt/local/bin`.
 

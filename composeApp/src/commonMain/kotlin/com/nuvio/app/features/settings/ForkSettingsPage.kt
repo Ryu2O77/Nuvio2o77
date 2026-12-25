@@ -468,7 +468,7 @@ private fun ForkSettingsSectionContent(isTablet: Boolean) {
                 Text(
                     text = "3. Where to place it (Nuvio2o77 checks these in order):\n" +
                         "• NUVIO_FFMPEG environment variable with the full path to the executable, e.g. C:\\ffmpeg\\bin\\ffmpeg.exe.\n" +
-                        "• The app folder: C:\\Program Files\\Nuvio2o77\\ffmpeg.exe or C:\\Program Files\\Nuvio2o77\\ffmpeg\\ffmpeg.exe. On Linux, next to the Nuvio executable or the AppImage.\n" +
+                        "• The app folder: C:\\Program Files\\Nuvio2o77\\ffmpeg.exe or C:\\Program Files\\Nuvio2o77\\ffmpeg\\ffmpeg.exe. On Linux, next to the Nuvio2o77 executable or the AppImage.\n" +
                         "• Your system PATH.\n" +
                         "• Usual installs: %LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\ffmpeg.exe, C:\\Program Files\\ffmpeg\\bin\\ffmpeg.exe, C:\\ProgramData\\chocolatey\\bin\\ffmpeg.exe, C:\\ffmpeg\\bin\\ffmpeg.exe. On Linux: /usr/bin, /usr/local/bin, /snap/bin, /opt/homebrew/bin and /opt/local/bin.",
                     style = MaterialTheme.typography.bodyMedium,
