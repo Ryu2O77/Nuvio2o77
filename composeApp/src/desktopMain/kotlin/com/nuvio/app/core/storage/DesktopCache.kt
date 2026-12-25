@@ -14,6 +14,7 @@ internal object DesktopCache {
         files.forEach { (relativePath, bytes) ->
             writeIfChanged(resolveTarget(directory, relativePath), bytes)
         }
+        pruneOtherVersions(namespace, directory)
         return directory
     }
 
@@ -26,12 +27,28 @@ internal object DesktopCache {
         resources.forEach { (relativePath, url) ->
             val target = resolveTarget(directory, relativePath)
             if (!Files.exists(target)) {
-                url.openStream().use { input ->
+                val connection = url.openConnection()
+                if (connection is JarURLConnection) connection.useCaches = false
+                connection.getInputStream().use { input ->
                     writeAtomically(target) { pending -> Files.copy(input, pending, StandardCopyOption.REPLACE_EXISTING) }
                 }
             }
         }
+        pruneOtherVersions(namespace, directory)
         return directory
+    }
+
+    /**
+     * Version directories are content addressed, so every desktop update installs a
+     * new one. Without this the previous native player payload (~110 MB) and player
+     * UI copies stayed on disk forever. Best effort: files still held open by another
+     * instance are skipped, and the leftover directory is retried on the next launch.
+     */
+    private fun pruneOtherVersions(namespace: String, keep: Path) {
+        val cacheDir = DesktopStorage.cacheDir
+        val root = cacheDir.resolve(namespace).normalize()
+        if (!root.startsWith(cacheDir) || keep.parent != root) return
+        pruneVersionDirectories(root, keep)
     }
 
     private fun versionedDirectory(namespace: String, versionInputs: Map<String, ByteArray>): Path {
@@ -54,11 +71,28 @@ internal object DesktopCache {
         return target
     }
 
-    private fun resourceStamp(url: URL): String =
-        when (val connection = url.openConnection()) {
-            is JarURLConnection -> connection.jarEntry.let { entry -> "${entry.size}:${entry.crc}" }
-            else -> "${connection.contentLengthLong}:${connection.lastModified}"
+    private fun resourceStamp(url: URL): String {
+        if (url.protocol == "file") {
+            val path = Path.of(url.toURI())
+            return "${Files.size(path)}:${Files.getLastModifiedTime(path).toMillis()}"
         }
+        val connection = url.openConnection()
+        if (connection is JarURLConnection) {
+            // Uncached connections release the JAR handle when the stream closes; the
+            // default shared cache keeps the file locked on Windows.
+            connection.useCaches = false
+            return try {
+                connection.jarEntry.let { entry -> "${entry.size}:${entry.crc}" }
+            } finally {
+                runCatching { connection.inputStream.close() }
+            }
+        }
+        return try {
+            "${connection.contentLengthLong}:${connection.lastModified}"
+        } finally {
+            runCatching { connection.inputStream.close() }
+        }
+    }
 
     private fun writeIfChanged(target: Path, bytes: ByteArray) {
         if (Files.exists(target) && Files.readAllBytes(target).contentEquals(bytes)) return
@@ -82,6 +116,21 @@ internal object DesktopCache {
             }
         } finally {
             runCatching { Files.deleteIfExists(pending) }
+        }
+    }
+}
+
+internal fun pruneVersionDirectories(root: Path, keep: Path) {
+    if (!Files.isDirectory(root)) return
+    if (keep.parent != root) return
+    val keepName = keep.fileName?.toString() ?: return
+    runCatching {
+        Files.newDirectoryStream(root).use { entries ->
+            for (entry in entries) {
+                if (entry.fileName.toString() == keepName) continue
+                if (!Files.isDirectory(entry)) continue
+                runCatching { entry.toFile().deleteRecursively() }
+            }
         }
     }
 }
