@@ -1318,7 +1318,7 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "subtitleDelayUndo" -> undoSubtitleDelay()
         "subtitleAutoSyncCapture" -> captureSubtitleAutoSyncTime()
         "subtitleAutoSyncReload" -> loadSubtitleAutoSyncCues(force = true)
-        "subtitleCarouselOpen" -> openSubtitleSyncCarousel()
+        "subtitleCarouselOpen" -> openSubtitleSyncCarousel(pause = value.toInt() == 0)
         "subtitleCarouselClose" -> closeSubtitleSyncCarousel()
         "subtitleAutoSyncCue" -> {
             val cue = playerControlsNearestSubtitleCues().getOrNull(value.toInt()) ?: return true

@@ -4367,3 +4367,62 @@ svg {
     display: none;
   }
 }
+
+.sync-carousel-panel {
+  background: color-mix(in srgb, var(--theme-surface-elevated) calc(var(--sync-carousel-alpha, 1) * 100%), transparent);
+}
+
+.sync-carousel-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sync-carousel-search {
+  flex: 1 1 140px;
+  min-width: 120px;
+  padding: 6px 10px;
+  border: 1px solid var(--theme-border-default);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.sync-carousel-search:focus {
+  border-color: var(--theme-accent);
+}
+
+.sync-carousel-matches {
+  min-width: 48px;
+  font-size: 11px;
+  opacity: .65;
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-carousel-live.is-active {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+.sync-carousel-opacity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  opacity: .85;
+}
+
+.sync-carousel-opacity input {
+  width: 90px;
+}
+
+.sync-card-text mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: rgba(255, 214, 10, .85);
+  color: #111;
+}

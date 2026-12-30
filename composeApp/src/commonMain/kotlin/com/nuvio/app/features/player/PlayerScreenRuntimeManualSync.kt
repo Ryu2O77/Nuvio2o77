@@ -75,12 +75,13 @@ internal fun subtitleCarouselCues(cues: List<SubtitleSyncCue>): List<PlayerContr
         .toList()
 
 /**
- * Opens the sync carousel: pauses playback on the frame the user wants to match and makes sure
- * the subtitle lines are loaded. Closing it resumes playback only if this call paused it.
+ * Opens the sync carousel: pauses playback on the frame the user wants to match (unless [pause] is
+ * false, as in Live mode) and makes sure the subtitle lines are loaded. Closing it resumes playback
+ * only if this call paused it.
  */
-internal fun PlayerScreenRuntime.openSubtitleSyncCarousel() {
+internal fun PlayerScreenRuntime.openSubtitleSyncCarousel(pause: Boolean = true) {
     val isPlaying = playbackSnapshot.isPlaying && !playbackSnapshot.isLoading
-    if (isPlaying && !isPartyControlLocked) {
+    if (pause && isPlaying && !isPartyControlLocked) {
         val positionMs = currentPlaybackPositionMs()
         shouldPlay = false
         playerController?.pause()

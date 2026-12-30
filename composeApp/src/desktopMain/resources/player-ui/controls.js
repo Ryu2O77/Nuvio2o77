@@ -134,6 +134,12 @@ const syncCarouselStrip = document.getElementById("syncCarouselStrip");
 const syncCarouselSpan = document.getElementById("syncCarouselSpan");
 const syncCarouselVerdict = document.getElementById("syncCarouselVerdict");
 const syncCarouselFine = document.getElementById("syncCarouselFine");
+const syncCarouselSearch = document.getElementById("syncCarouselSearch");
+const syncCarouselPrevMatch = document.getElementById("syncCarouselPrevMatch");
+const syncCarouselNextMatch = document.getElementById("syncCarouselNextMatch");
+const syncCarouselMatches = document.getElementById("syncCarouselMatches");
+const syncCarouselLive = document.getElementById("syncCarouselLive");
+const syncCarouselOpacity = document.getElementById("syncCarouselOpacity");
 const syncCarouselAlign = document.getElementById("syncCarouselAlign");
 const autoSyncStatus = document.getElementById("autoSyncStatus");
 const autoSyncCueList = document.getElementById("autoSyncCueList");
@@ -1689,13 +1695,44 @@ const renderAutoSyncCues = () => {
 };
 
 // ---- Sync carousel -------------------------------------------------------------------------
-// Pause on a frame, pick the subtitle line that belongs to it and align that line to the frame.
+// Pick the subtitle line that belongs to a frame and align it. Paused mode works on a still
+// frame; Live mode keeps playing and the carousel follows the playhead in real time.
 // Lines arrive once as [startMs, endMs, text]; the position and delay come from the live state.
 const SUBTITLE_DELAY_LIMIT_MS = 600000;
 const CAROUSEL_STRIP_HALF_WINDOW_MS = 8000;
 const CAROUSEL_FINE_STEPS = [-1000, -100, -10, 10, 100, 1000];
+// Aligning while playing happens after hearing the line, so take the reaction time off.
+const CAROUSEL_LIVE_REACTION_MS = 300;
+const CAROUSEL_LIVE_TICK_MS = 80;
 let carouselIndex = 0;
 let carouselFollow = true;
+let carouselLive = false;
+let carouselQuery = "";
+let carouselOpacity = 100;
+let carouselTickTimer = 0;
+let carouselLastKey = "";
+let carouselPosSeen = -1;
+let carouselPosSeenAt = 0;
+let carouselNormalizedFor = null;
+let carouselNormalized = [];
+
+const carouselStorageGet = (key, fallback) => {
+  try {
+    const value = window.localStorage.getItem(key);
+    return value === null ? fallback : value;
+  } catch (error) {
+    return fallback;
+  }
+};
+const carouselStorageSet = (key, value) => {
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch (error) {
+    // Storage is only a convenience; ignore when the page cannot use it.
+  }
+};
+carouselLive = carouselStorageGet("nuvio.syncCarousel.live", "0") === "1";
+carouselOpacity = Math.max(15, Math.min(100, Number(carouselStorageGet("nuvio.syncCarousel.opacity", "100")) || 100));
 
 const carouselCues = () => Array.isArray(state.subtitleCarouselCues) ? state.subtitleCarouselCues : [];
 
@@ -1749,6 +1786,57 @@ const carouselVerdict = (cue, videoMs, delayMs) => {
   return { onFrame: true, text: "On frame now" };
 };
 
+// Lower-case, accent-free text so "cafe" finds "Café".
+const carouselNormalizeText = text =>
+  String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+const carouselNormalizedCues = cues => {
+  if (carouselNormalizedFor !== cues) {
+    carouselNormalizedFor = cues;
+    carouselNormalized = cues.map(cue => carouselNormalizeText(cue[2]));
+  }
+  return carouselNormalized;
+};
+
+// Indexes of every line containing the query, in time order.
+const carouselMatchIndexes = (cues, query) => {
+  const needle = carouselNormalizeText(query).trim();
+  if (!needle) return [];
+  const haystack = carouselNormalizedCues(cues);
+  const matches = [];
+  for (let index = 0; index < haystack.length; index += 1) {
+    if (haystack[index].includes(needle)) matches.push(index);
+  }
+  return matches;
+};
+
+// Next (direction 1) or previous (-1) match relative to [from], wrapping around.
+const carouselStepMatch = (matches, from, direction) => {
+  if (matches.length === 0) return -1;
+  if (direction > 0) {
+    const next = matches.find(index => index > from);
+    return next === undefined ? matches[0] : next;
+  }
+  for (let i = matches.length - 1; i >= 0; i -= 1) {
+    if (matches[i] < from) return matches[i];
+  }
+  return matches[matches.length - 1];
+};
+
+// Playhead position in video time. In Live mode it is extrapolated between the (slower)
+// progress updates so the carousel moves smoothly.
+const carouselVideoMs = () => {
+  const reported = Math.max(0, Number(state.positionMs) || 0);
+  const now = performance.now();
+  if (reported !== carouselPosSeen) {
+    carouselPosSeen = reported;
+    carouselPosSeenAt = now;
+  }
+  if (!carouselLive || !state.isPlaying) return reported;
+  const speed = parseFloat(String(state.playbackSpeedLabel || "1")) || 1;
+  return reported + Math.min(now - carouselPosSeenAt, 1500) * speed;
+};
+
 const moveCarousel = steps => {
   const cues = carouselCues();
   if (cues.length === 0) return;
@@ -1757,12 +1845,23 @@ const moveCarousel = steps => {
   renderSyncCarousel();
 };
 
+const jumpCarouselToMatch = direction => {
+  const cues = carouselCues();
+  const matches = carouselMatchIndexes(cues, carouselQuery);
+  const target = carouselStepMatch(matches, direction > 0 ? carouselIndex : carouselIndex, direction);
+  if (target < 0) return;
+  carouselFollow = false;
+  carouselIndex = target;
+  renderSyncCarousel();
+};
+
 const alignCarouselLine = () => {
   const cues = carouselCues();
   const cue = cues[carouselIndex];
   if (!cue) return;
-  const videoMs = Math.max(0, Number(state.positionMs) || 0);
-  send("subtitleDelaySet", carouselAlignDelayMs(cue, videoMs, Number(state.subtitleBaseDelayMs) || 0));
+  let videoMs = carouselVideoMs();
+  if (carouselLive && state.isPlaying) videoMs -= CAROUSEL_LIVE_REACTION_MS;
+  send("subtitleDelaySet", carouselAlignDelayMs(cue, Math.max(0, videoMs), Number(state.subtitleBaseDelayMs) || 0));
 };
 
 const nudgeCarouselDelay = deltaMs => send("subtitleDelayDelta", deltaMs);
@@ -1783,20 +1882,75 @@ const buildCarouselFineButtons = () => {
   });
 };
 
+// Writes [text] into [element], wrapping the searched word in <mark> when it can be located.
+const carouselFillText = (element, text, query) => {
+  element.textContent = "";
+  const needle = carouselNormalizeText(query).trim();
+  const folded = carouselNormalizeText(text);
+  if (!needle || folded.length !== text.length) {
+    element.textContent = text;
+    return;
+  }
+  let cursor = 0;
+  let found = folded.indexOf(needle, cursor);
+  if (found < 0) {
+    element.textContent = text;
+    return;
+  }
+  while (found >= 0) {
+    if (found > cursor) element.appendChild(document.createTextNode(text.slice(cursor, found)));
+    const mark = document.createElement("mark");
+    mark.textContent = text.slice(found, found + needle.length);
+    element.appendChild(mark);
+    cursor = found + needle.length;
+    found = folded.indexOf(needle, cursor);
+  }
+  if (cursor < text.length) element.appendChild(document.createTextNode(text.slice(cursor)));
+};
+
+const syncCarouselControls = () => {
+  syncCarouselLive.classList.toggle("is-active", carouselLive);
+  syncCarouselLive.setAttribute("aria-pressed", carouselLive ? "true" : "false");
+  syncCarouselModal.style.setProperty("--sync-carousel-alpha", String(carouselOpacity / 100));
+  if (syncCarouselOpacity.value !== String(carouselOpacity)) syncCarouselOpacity.value = String(carouselOpacity);
+};
+
+// The cheap part, run on every live tick: delay label, verdict and the sliding strip.
+const renderSyncCarouselLive = (cues, videoMs, delayMs, baseDelayMs) => {
+  const cue = cues[carouselIndex];
+  syncCarouselDelay.textContent = `Frame ${formatCarouselTime(videoMs)} \u00b7 Delay ${formatDelay(state.subtitleDelayMs)}` +
+    (baseDelayMs !== 0 ? ` (+ auto ${formatDelay(baseDelayMs)})` : "") +
+    (carouselLive ? " \u00b7 LIVE" : "");
+  const verdict = carouselVerdict(cue, videoMs, delayMs);
+  syncCarouselVerdict.textContent = verdict.text;
+  syncCarouselVerdict.classList.toggle("is-on-frame", verdict.onFrame);
+  syncCarouselStrip.classList.toggle("is-on-frame", verdict.onFrame);
+  const windowStart = videoMs - CAROUSEL_STRIP_HALF_WINDOW_MS;
+  const windowSize = CAROUSEL_STRIP_HALF_WINDOW_MS * 2;
+  const left = Math.max(0, Math.min(100, ((cue[0] + delayMs - windowStart) / windowSize) * 100));
+  const right = Math.max(0, Math.min(100, ((cue[1] + delayMs - windowStart) / windowSize) * 100));
+  syncCarouselSpan.style.left = `${left}%`;
+  syncCarouselSpan.style.width = `${Math.max(right - left, left === right ? 0 : 0.6)}%`;
+  let alignMs = videoMs;
+  if (carouselLive && state.isPlaying) alignMs -= CAROUSEL_LIVE_REACTION_MS;
+  syncCarouselAlign.title = `Delay ${formatDelay(state.subtitleDelayMs)} -> ${formatDelay(carouselAlignDelayMs(cue, Math.max(0, alignMs), baseDelayMs))}`;
+};
+
 const renderSyncCarousel = () => {
   buildCarouselFineButtons();
+  syncCarouselControls();
   syncCarouselTitle.textContent = state.syncCarouselLabel || "Sync carousel";
   syncCarouselFollow.textContent = state.followFrameLabel || "Follow frame";
   syncCarouselClose.textContent = state.closeLabel || "Close";
   syncCarouselAlign.textContent = state.alignLineLabel || "Align line to frame";
   const cues = carouselCues();
   const delayMs = carouselAppliedDelayMs();
-  const videoMs = Math.max(0, Number(state.positionMs) || 0);
+  const videoMs = carouselVideoMs();
   const baseDelayMs = Number(state.subtitleBaseDelayMs) || 0;
-  syncCarouselDelay.textContent = `Frame ${formatCarouselTime(videoMs)} \u00b7 Delay ${formatDelay(state.subtitleDelayMs)}` +
-    (baseDelayMs !== 0 ? ` (+ auto ${formatDelay(baseDelayMs)})` : "");
 
   if (cues.length === 0) {
+    carouselLastKey = "";
+    syncCarouselDelay.textContent = `Frame ${formatCarouselTime(videoMs)}`;
     syncCarouselStatus.textContent = state.subtitleAutoSyncIsLoading
       ? (state.loadingSubtitleLinesLabel || "Loading subtitle lines...")
       : (state.subtitleAutoSyncErrorMessage ||
@@ -1805,6 +1959,7 @@ const renderSyncCarousel = () => {
           : (state.selectAddonSubtitleFirstLabel || "Select an addon subtitle first")));
     syncCarouselTrack.textContent = "";
     syncCarouselPosition.textContent = "";
+    syncCarouselMatches.textContent = "";
     syncCarouselVerdict.textContent = "";
     syncCarouselVerdict.classList.remove("is-on-frame");
     syncCarouselStrip.classList.remove("is-on-frame");
@@ -1820,61 +1975,96 @@ const renderSyncCarousel = () => {
   if (carouselFollow) carouselIndex = carouselCueIndexAt(cues, videoMs, delayMs);
   carouselIndex = Math.max(0, Math.min(cues.length - 1, carouselIndex));
 
-  syncCarouselTrack.textContent = "";
-  for (let offset = -2; offset <= 2; offset += 1) {
-    const index = carouselIndex + offset;
-    const cue = cues[index];
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "sync-card";
-    if (offset === 0) card.classList.add("is-center");
-    else if (Math.abs(offset) === 1) card.classList.add("is-near");
-    else card.classList.add("is-far");
-    if (!cue) {
-      card.classList.add("is-empty");
-      card.disabled = true;
-      syncCarouselTrack.appendChild(card);
-      continue;
-    }
-    const time = document.createElement("span");
-    time.className = "sync-card-time";
-    time.textContent = formatCarouselTime(cue[0] + delayMs);
-    const text = document.createElement("span");
-    text.className = "sync-card-text";
-    text.dir = "auto";
-    text.textContent = cue[2] || "";
-    card.appendChild(time);
-    card.appendChild(text);
-    if (offset !== 0) {
-      card.addEventListener("click", event => {
-        event.stopPropagation();
-        moveCarousel(offset);
-      });
-    }
-    syncCarouselTrack.appendChild(card);
-  }
-  syncCarouselPosition.textContent = `${carouselIndex + 1} / ${cues.length}`;
+  const matches = carouselMatchIndexes(cues, carouselQuery);
+  const matchPosition = matches.indexOf(carouselIndex);
+  syncCarouselMatches.textContent = carouselQuery.trim()
+    ? (matches.length === 0 ? "0" : `${matchPosition >= 0 ? matchPosition + 1 : "-"}/${matches.length}`)
+    : "";
+  syncCarouselPrevMatch.disabled = matches.length === 0;
+  syncCarouselNextMatch.disabled = matches.length === 0;
 
-  const cue = cues[carouselIndex];
-  const verdict = carouselVerdict(cue, videoMs, delayMs);
-  syncCarouselVerdict.textContent = verdict.text;
-  syncCarouselVerdict.classList.toggle("is-on-frame", verdict.onFrame);
-  syncCarouselStrip.classList.toggle("is-on-frame", verdict.onFrame);
-  // Strip: the frame is the fixed centre line and the selected line slides under it.
-  const windowStart = videoMs - CAROUSEL_STRIP_HALF_WINDOW_MS;
-  const windowSize = CAROUSEL_STRIP_HALF_WINDOW_MS * 2;
-  const left = Math.max(0, Math.min(100, ((cue[0] + delayMs - windowStart) / windowSize) * 100));
-  const right = Math.max(0, Math.min(100, ((cue[1] + delayMs - windowStart) / windowSize) * 100));
-  syncCarouselSpan.style.left = `${left}%`;
-  syncCarouselSpan.style.width = `${Math.max(right - left, left === right ? 0 : 0.6)}%`;
-  const nextDelay = carouselAlignDelayMs(cue, videoMs, baseDelayMs);
-  syncCarouselAlign.title = `Delay ${formatDelay(state.subtitleDelayMs)} -> ${formatDelay(nextDelay)}`;
+  // Rebuilding the cards only when something they show changed keeps clicks reliable while Live ticks.
+  const key = `${carouselIndex}|${delayMs}|${carouselQuery}|${cues.length}|${cues === carouselNormalizedFor}`;
+  if (key !== carouselLastKey) {
+    carouselLastKey = key;
+    syncCarouselTrack.textContent = "";
+    for (let offset = -2; offset <= 2; offset += 1) {
+      const index = carouselIndex + offset;
+      const cue = cues[index];
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "sync-card";
+      if (offset === 0) card.classList.add("is-center");
+      else if (Math.abs(offset) === 1) card.classList.add("is-near");
+      else card.classList.add("is-far");
+      if (!cue) {
+        card.classList.add("is-empty");
+        card.disabled = true;
+        syncCarouselTrack.appendChild(card);
+        continue;
+      }
+      const time = document.createElement("span");
+      time.className = "sync-card-time";
+      time.textContent = formatCarouselTime(cue[0] + delayMs);
+      const text = document.createElement("span");
+      text.className = "sync-card-text";
+      text.dir = "auto";
+      carouselFillText(text, cue[2] || "", carouselQuery);
+      card.appendChild(time);
+      card.appendChild(text);
+      if (offset !== 0) {
+        card.addEventListener("click", event => {
+          event.stopPropagation();
+          moveCarousel(offset);
+        });
+      }
+      syncCarouselTrack.appendChild(card);
+    }
+    syncCarouselPosition.textContent = `${carouselIndex + 1} / ${cues.length}`;
+  }
+  renderSyncCarouselLive(cues, videoMs, delayMs, baseDelayMs);
+};
+
+// Keeps the carousel moving while Live is on and the video plays.
+const stopCarouselTick = () => {
+  if (carouselTickTimer) {
+    window.clearInterval(carouselTickTimer);
+    carouselTickTimer = 0;
+  }
+};
+const startCarouselTick = () => {
+  stopCarouselTick();
+  carouselTickTimer = window.setInterval(() => {
+    if (activeModal !== "syncCarousel") {
+      stopCarouselTick();
+      return;
+    }
+    if (carouselLive && state.isPlaying) renderSyncCarousel();
+  }, CAROUSEL_LIVE_TICK_MS);
 };
 
 const openSyncCarousel = () => {
   carouselFollow = true;
-  send("subtitleCarouselOpen", 0);
+  carouselLastKey = "";
+  // Live keeps the video playing; otherwise the player pauses on the frame to match.
+  send("subtitleCarouselOpen", carouselLive ? 1 : 0);
   openPlayerModal("syncCarousel");
+  startCarouselTick();
+};
+
+const setCarouselLive = live => {
+  if (carouselLive === live) return;
+  carouselLive = live;
+  carouselStorageSet("nuvio.syncCarousel.live", live ? "1" : "0");
+  if (live) {
+    // Resume playback if opening the carousel paused it; the carousel then follows the playhead.
+    send("subtitleCarouselClose", 0);
+    carouselFollow = true;
+  } else {
+    send("subtitleCarouselOpen", 0);
+  }
+  carouselLastKey = "";
+  renderSyncCarousel();
 };
 
 const handleCarouselKey = event => {
@@ -1911,6 +2101,47 @@ syncCarouselFollow.addEventListener("click", event => {
 syncCarouselAlign.addEventListener("click", event => {
   event.stopPropagation();
   alignCarouselLine();
+});
+syncCarouselLive.addEventListener("click", event => {
+  event.stopPropagation();
+  setCarouselLive(!carouselLive);
+});
+syncCarouselOpacity.addEventListener("input", () => {
+  carouselOpacity = Math.max(15, Math.min(100, Number(syncCarouselOpacity.value) || 100));
+  carouselStorageSet("nuvio.syncCarousel.opacity", carouselOpacity);
+  syncCarouselControls();
+});
+syncCarouselOpacity.addEventListener("change", () => {
+  syncCarouselOpacity.blur();
+  focusShortcutRoot();
+});
+syncCarouselSearch.addEventListener("input", () => {
+  carouselQuery = syncCarouselSearch.value;
+  const cues = carouselCues();
+  const matches = carouselMatchIndexes(cues, carouselQuery);
+  if (matches.length > 0) {
+    // Land on the first match at or after the current line so the search feels local.
+    const target = matches.find(index => index >= carouselIndex);
+    carouselFollow = false;
+    carouselIndex = target === undefined ? matches[0] : target;
+  }
+  carouselLastKey = "";
+  renderSyncCarousel();
+});
+syncCarouselSearch.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    event.stopPropagation();
+    jumpCarouselToMatch(event.shiftKey ? -1 : 1);
+  }
+});
+syncCarouselPrevMatch.addEventListener("click", event => {
+  event.stopPropagation();
+  jumpCarouselToMatch(-1);
+});
+syncCarouselNextMatch.addEventListener("click", event => {
+  event.stopPropagation();
+  jumpCarouselToMatch(1);
 });
 syncCarouselTrack.addEventListener("wheel", event => {
   if (activeModal !== "syncCarousel") return;
@@ -4833,7 +5064,8 @@ document.addEventListener("keydown", event => {
   }
   if (playbackErrorText()) return;
   if (activeModal === "syncCarousel" && !event.metaKey && !event.ctrlKey && !event.altKey &&
-      !isTextEntryTarget(event.target) && handleCarouselKey(event)) {
+      !isTextEntryTarget(event.target) && !(event.target.matches && event.target.matches('input[type="range"]')) &&
+      handleCarouselKey(event)) {
     return;
   }
   const isMacFullscreenShortcut = event.code === "KeyF" && event.metaKey && event.ctrlKey && !event.altKey;
