@@ -1999,7 +1999,7 @@ const renderSyncCarousel = () => {
   syncCarouselControls();
   syncCarouselTitle.textContent = state.syncCarouselLabel || "Sync carousel";
   syncCarouselFollow.textContent = state.followFrameLabel || "Follow frame";
-  syncCarouselClose.textContent = state.closeLabel || "Close";
+  syncCarouselClose.textContent = "Close carousel";
   syncCarouselAlign.textContent = state.alignLineLabel || "Align line to frame";
   const cues = carouselCues();
   const delayMs = carouselAppliedDelayMs();
