@@ -217,6 +217,8 @@ data class PlayerControlsState(
     val captureLineLabel: String = "Capture",
     val selectAddonSubtitleFirstLabel: String = "Select an addon subtitle first",
     val loadingSubtitleLinesLabel: String = "Loading subtitle lines...",
+    val showMoreLabel: String = "Show more",
+    val showLessLabel: String = "Show less",
     val fontSizeLabel: String = "Font Size",
     val outlineLabel: String = "Outline",
     val boldLabel: String = "Bold",

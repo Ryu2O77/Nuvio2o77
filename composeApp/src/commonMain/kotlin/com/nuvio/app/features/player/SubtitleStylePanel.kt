@@ -11,10 +11,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
@@ -24,14 +30,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -45,6 +61,8 @@ import nuvio.composeapp.generated.resources.compose_player_no_subtitle_lines_fou
 import nuvio.composeapp.generated.resources.compose_player_reload
 import nuvio.composeapp.generated.resources.compose_player_reset
 import nuvio.composeapp.generated.resources.compose_player_select_addon_subtitle_first
+import nuvio.composeapp.generated.resources.compose_player_show_less
+import nuvio.composeapp.generated.resources.compose_player_show_more
 import nuvio.composeapp.generated.resources.compose_player_style
 import nuvio.composeapp.generated.resources.compose_player_subtitle_delay
 import nuvio.composeapp.generated.resources.compose_player_undo
@@ -101,6 +119,10 @@ fun SubtitleStylePanel(
             }
             SubtitleStyleStepper(
                 value = formatSubtitleDelay(subtitleDelayMs),
+                editValue = formatSubtitleDelayInput(subtitleDelayMs),
+                onValueCommitted = { text ->
+                    parseSubtitleDelayInput(text)?.let(onSubtitleDelayChanged)
+                },
                 onDecrease = decreaseDelay,
                 onIncrease = increaseDelay,
                 // Hold-to-repeat: quick fine tuning without repeated taps.
@@ -177,6 +199,8 @@ internal fun SubtitleStyleStepper(
     enabled: Boolean = true,
     onDecreaseHold: ((heldMs: Long) -> Unit)? = null,
     onIncreaseHold: ((heldMs: Long) -> Unit)? = null,
+    editValue: String = value,
+    onValueCommitted: ((String) -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.alpha(if (enabled) 1f else 0.42f),
@@ -189,19 +213,29 @@ internal fun SubtitleStyleStepper(
             enabled = enabled,
             onHold = onDecreaseHold,
         )
-        Box(
-            modifier = Modifier
-                .widthIn(min = valueWidth)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.06f))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = value,
-                color = Color.White,
-                style = MaterialTheme.typography.bodyMedium,
+        if (onValueCommitted != null) {
+            EditableStepperValue(
+                value = value,
+                editValue = editValue,
+                valueWidth = valueWidth,
+                enabled = enabled,
+                onValueCommitted = onValueCommitted,
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .widthIn(min = valueWidth)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = value,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
         SubtitleStepperButton(
             icon = Icons.Rounded.Add,
@@ -210,6 +244,69 @@ internal fun SubtitleStyleStepper(
             onHold = onIncreaseHold,
         )
     }
+}
+
+/**
+ * Stepper value the user can tap to type an exact number instead of pressing the buttons many
+ * times. It shows [value] when idle; while focused it edits [editValue] and commits on blur or
+ * IME Done. Invalid text simply reverts.
+ */
+@Composable
+private fun EditableStepperValue(
+    value: String,
+    editValue: String,
+    valueWidth: Dp,
+    enabled: Boolean,
+    onValueCommitted: (String) -> Unit,
+) {
+    val tokens = MaterialTheme.nuvio
+    val focusManager = LocalFocusManager.current
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value)) }
+    var focused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(value, focused) {
+        if (!focused && fieldValue.text != value) {
+            fieldValue = TextFieldValue(value)
+        }
+    }
+
+    BasicTextField(
+        value = fieldValue,
+        onValueChange = { candidate ->
+            if (focused) fieldValue = candidate
+        },
+        modifier = Modifier
+            .widthIn(min = valueWidth)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = if (focused) 0.12f else 0.06f))
+            .onFocusChanged { state ->
+                if (state.isFocused && !focused) {
+                    focused = true
+                    fieldValue = TextFieldValue(
+                        text = editValue,
+                        selection = TextRange(0, editValue.length),
+                    )
+                } else if (!state.isFocused && focused) {
+                    focused = false
+                    val draft = fieldValue.text
+                    fieldValue = TextFieldValue(value)
+                    onValueCommitted(draft)
+                }
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        enabled = enabled,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(
+            color = Color.White,
+            textAlign = TextAlign.Center,
+        ),
+        cursorBrush = SolidColor(tokens.colors.accent),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Decimal,
+            imeAction = ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+    )
 }
 
 @Composable
@@ -276,7 +373,11 @@ private fun SubtitleAutoSyncSection(
 ) {
     val tokens = MaterialTheme.nuvio
     val capturedPositionMs = state.capturedPositionMs
-    val nearestCues = nearestSubtitleSyncCues(state)
+    // A new capture starts collapsed; the user can expand it to scroll through more lines.
+    var expanded by remember(capturedPositionMs) { mutableStateOf(false) }
+    val allCues = nearestSubtitleSyncCues(state, limit = SUBTITLE_AUTO_SYNC_EXPANDED_CUES)
+    val visibleCues = if (expanded) allCues else allCues.take(SUBTITLE_AUTO_SYNC_VISIBLE_CUES)
+    val cueScrollState = rememberScrollState()
 
     SubtitleStyleSection(title = stringResource(Res.string.compose_player_auto_sync)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -309,49 +410,73 @@ private fun SubtitleAutoSyncSection(
                 )
             }
 
-            capturedPositionMs != null && nearestCues.isEmpty() -> {
+            capturedPositionMs != null && allCues.isEmpty() -> {
                 SubtitleHelperText(stringResource(Res.string.compose_player_no_subtitle_lines_found))
             }
         }
 
-        nearestCues.forEach { cue ->
-            val isOnScreen = capturedPositionMs != null &&
-                cue.startTimeMs <= capturedPositionMs && capturedPositionMs <= cue.endTimeMs
-            Row(
+        if (visibleCues.isNotEmpty()) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        if (isOnScreen) tokens.colors.accent.copy(alpha = 0.18f)
-                        else Color.White.copy(alpha = 0.06f),
-                    )
-                    .clickable { onCueSelected(cue) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top,
+                    .then(
+                        if (expanded && allCues.size > SUBTITLE_AUTO_SYNC_VISIBLE_CUES) {
+                            Modifier.heightIn(max = 360.dp).verticalScroll(cueScrollState)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = formatCueTimestamp(cue.startTimeMs),
-                    color = tokens.colors.accent,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = cue.text,
-                    modifier = Modifier.weight(1f),
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.ContentOrLtr),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (capturedPositionMs != null) {
-                    Text(
-                        text = formatSubtitleDelay(subtitleAutoSyncCueDelayMs(capturedPositionMs, cue)),
-                        color = Color.White.copy(alpha = 0.72f),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
+                visibleCues.forEach { cue ->
+                    val isOnScreen = capturedPositionMs != null &&
+                        cue.startTimeMs <= capturedPositionMs && capturedPositionMs <= cue.endTimeMs
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                if (isOnScreen) tokens.colors.accent.copy(alpha = 0.18f)
+                                else Color.White.copy(alpha = 0.06f),
+                            )
+                            .clickable { onCueSelected(cue) }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Text(
+                            text = formatCueTimestamp(cue.startTimeMs),
+                            color = tokens.colors.accent,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = cue.text,
+                            modifier = Modifier.weight(1f),
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.ContentOrLtr),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (capturedPositionMs != null) {
+                            Text(
+                                text = formatSubtitleDelay(subtitleAutoSyncCueDelayMs(capturedPositionMs, cue)),
+                                color = Color.White.copy(alpha = 0.72f),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
                 }
             }
+        }
+
+        if (allCues.size > SUBTITLE_AUTO_SYNC_VISIBLE_CUES) {
+            SubtitleTextAction(
+                label = stringResource(
+                    if (expanded) Res.string.compose_player_show_less else Res.string.compose_player_show_more,
+                ),
+                onClick = { expanded = !expanded },
+            )
         }
     }
 }

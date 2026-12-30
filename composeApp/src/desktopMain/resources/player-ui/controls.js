@@ -300,6 +300,8 @@ let state = {
   captureLineLabel: "Capture",
   selectAddonSubtitleFirstLabel: "Select an addon subtitle first",
   loadingSubtitleLinesLabel: "Loading subtitle lines...",
+  showMoreLabel: "Show more",
+  showLessLabel: "Show less",
   fontSizeLabel: "Font Size",
   outlineLabel: "Outline",
   boldLabel: "Bold",
@@ -1520,6 +1522,29 @@ const formatDelay = delayMs => {
   return `${sign}${seconds}.${String(millis).padStart(3, "0")}s`;
 };
 
+const formatDelayInput = delayMs => formatDelay(delayMs).replace(/s$/, "");
+
+// Accepts what the user types in the delay field: bare numbers are seconds, a trailing "s" is
+// tolerated, "ms" switches to milliseconds and commas work as decimal separators.
+const parseSubtitleDelayInput = raw => {
+  let text = String(raw ?? "").trim().toLowerCase().replace(/,/g, ".");
+  if (!text) return null;
+  let multiplier = 1000;
+  if (text.endsWith("ms")) {
+    multiplier = 1;
+    text = text.slice(0, -2).trim();
+  } else if (text.endsWith("s")) {
+    text = text.slice(0, -1).trim();
+  }
+  if (text.startsWith("+")) text = text.slice(1);
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(text)) return null;
+  const value = Number(text);
+  if (!Number.isFinite(value)) return null;
+  const millis = value * multiplier;
+  if (!Number.isFinite(millis) || millis < -2147483648 || millis > 2147483647) return null;
+  return Math.round(millis);
+};
+
 const parseArgb = value => {
   const raw = String(value || "").replace("#", "");
   const hex = raw.length === 8 ? raw : `FF${raw.padStart(6, "0")}`;
@@ -1553,10 +1578,25 @@ const renderSwatches = (container, colors, selectedColor, eventType) => {
   });
 };
 
+const AUTO_SYNC_CUES_PAGE_SIZE = 8;
+let autoSyncCuesExpanded = false;
+let autoSyncCuesExpandedCaptureMs = -1;
+
 const renderAutoSyncCues = () => {
+  const previousExpandedList = autoSyncCueList.querySelector(".sync-cue-list.is-expanded");
+  const previousScrollTop = previousExpandedList ? previousExpandedList.scrollTop : 0;
   autoSyncCueList.textContent = "";
   autoSyncReload.disabled = !state.hasSelectedAddonSubtitle;
   autoSyncCapture.disabled = !state.hasSelectedAddonSubtitle;
+  const cues = normalizeItems(state.subtitleAutoSyncCues);
+  const capturedPositionMs = Number(state.subtitleAutoSyncCapturedPositionMs);
+  const hasCapturedPosition = typeof state.subtitleAutoSyncCapturedPositionMs === "number" &&
+    Number.isFinite(capturedPositionMs) && capturedPositionMs >= 0;
+  // A fresh capture (or reload) starts collapsed again.
+  if (!hasCapturedPosition || state.subtitleAutoSyncIsLoading || capturedPositionMs !== autoSyncCuesExpandedCaptureMs) {
+    autoSyncCuesExpanded = false;
+    autoSyncCuesExpandedCaptureMs = hasCapturedPosition ? capturedPositionMs : -1;
+  }
   if (!state.hasSelectedAddonSubtitle) {
     autoSyncStatus.textContent = state.selectAddonSubtitleFirstLabel || "Select an addon subtitle first";
     return;
@@ -1565,20 +1605,24 @@ const renderAutoSyncCues = () => {
     autoSyncStatus.textContent = state.loadingSubtitleLinesLabel || "Loading subtitle lines...";
   } else if (state.subtitleAutoSyncErrorMessage) {
     autoSyncStatus.textContent = state.subtitleAutoSyncErrorMessage;
-  } else if (Number(state.subtitleAutoSyncCapturedPositionMs) >= 0 && normalizeItems(state.subtitleAutoSyncCues).length === 0) {
+  } else if (hasCapturedPosition && cues.length === 0) {
     autoSyncStatus.textContent = state.noSubtitleLinesFoundLabel || "No subtitle lines found";
   } else {
     autoSyncStatus.textContent = "";
   }
-  const capturedPositionMs = Number(state.subtitleAutoSyncCapturedPositionMs);
-  normalizeItems(state.subtitleAutoSyncCues).forEach(cue => {
+  if (cues.length === 0) return;
+  const canExpand = cues.length > AUTO_SYNC_CUES_PAGE_SIZE;
+  if (!canExpand) autoSyncCuesExpanded = false;
+  const list = document.createElement("div");
+  list.className = `sync-cue-list${autoSyncCuesExpanded ? " is-expanded" : ""}`;
+  const visibleCues = autoSyncCuesExpanded ? cues : cues.slice(0, AUTO_SYNC_CUES_PAGE_SIZE);
+  visibleCues.forEach(cue => {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "sync-cue";
     const startMs = Number(cue.timeMs);
     const endMs = Number(cue.endTimeMs);
-    if (typeof state.subtitleAutoSyncCapturedPositionMs === "number" &&
-        Number.isFinite(capturedPositionMs) && capturedPositionMs >= 0 &&
+    if (hasCapturedPosition &&
         Number.isFinite(startMs) && Number.isFinite(endMs) &&
         startMs <= capturedPositionMs && capturedPositionMs <= endMs) {
       row.classList.add("is-current");
@@ -1602,8 +1646,27 @@ const renderAutoSyncCues = () => {
       offset.textContent = cue.offsetLabel;
       row.appendChild(offset);
     }
-    autoSyncCueList.appendChild(row);
+    list.appendChild(row);
   });
+  autoSyncCueList.appendChild(list);
+  if (canExpand) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "panel-button sync-cue-toggle";
+    toggle.textContent = autoSyncCuesExpanded
+      ? (state.showLessLabel || "Show less")
+      : (state.showMoreLabel || "Show more");
+    toggle.addEventListener("click", event => {
+      event.stopPropagation();
+      autoSyncCuesExpanded = !autoSyncCuesExpanded;
+      renderAutoSyncCues();
+    });
+    autoSyncCueList.appendChild(toggle);
+  }
+  // The panel is rebuilt on every state push, so keep the expanded list where the user left it.
+  if (autoSyncCuesExpanded && previousScrollTop > 0) {
+    list.scrollTop = previousScrollTop;
+  }
 };
 
 const renderSubtitleStylePanel = () => {
@@ -1620,7 +1683,10 @@ const renderSubtitleStylePanel = () => {
   }
   const customStylingEnabled = pendingCustomSubtitleStyling ?? storedCustomStyling;
   subtitleDelayLabel.textContent = state.subtitleDelayLabel || "Subtitle Delay";
-  subtitleDelayValue.textContent = formatDelay(state.subtitleDelayMs);
+  subtitleDelayValue.setAttribute("aria-label", subtitleDelayLabel.textContent);
+  if (document.activeElement !== subtitleDelayValue) {
+    subtitleDelayValue.value = formatDelay(state.subtitleDelayMs);
+  }
   subtitleDelayReset.textContent = state.resetLabel || "Reset";
   if (subtitleDelayUndo) {
     subtitleDelayUndo.textContent = state.undoLabel || "Undo";
@@ -3560,6 +3626,37 @@ const bindHoldRepeatStep = (button, action, { startMs = 500, repeatMs = 100 } = 
 };
 bindHoldRepeatStep(subtitleDelayMinus, () => send("subtitleDelayDelta", -100));
 bindHoldRepeatStep(subtitleDelayPlus, () => send("subtitleDelayDelta", 100));
+if (subtitleDelayValue) {
+  subtitleDelayValue.addEventListener("focus", () => {
+    subtitleDelayValue.value = formatDelayInput(state.subtitleDelayMs);
+    window.requestAnimationFrame(() => subtitleDelayValue.select());
+  });
+  subtitleDelayValue.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      subtitleDelayValue.blur();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      subtitleDelayValue.value = formatDelay(state.subtitleDelayMs);
+      subtitleDelayValue.blur();
+    }
+  });
+  subtitleDelayValue.addEventListener("blur", () => {
+    const parsed = parseSubtitleDelayInput(subtitleDelayValue.value);
+    if (parsed === null) {
+      subtitleDelayValue.value = formatDelay(state.subtitleDelayMs);
+      return;
+    }
+    const currentDelayMs = Math.round(Number(state.subtitleDelayMs) || 0);
+    if (parsed !== currentDelayMs) {
+      send("subtitleDelaySet", parsed);
+    }
+    subtitleDelayValue.value = formatDelay(parsed);
+  });
+  subtitleDelayValue.addEventListener("click", event => event.stopPropagation());
+}
 subtitleDelayReset.addEventListener("click", event => {
   event.stopPropagation();
   send("subtitleDelayReset", 0);

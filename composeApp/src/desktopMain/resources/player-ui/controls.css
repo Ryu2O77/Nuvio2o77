@@ -2766,6 +2766,20 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+.stepper-input {
+  width: 112px;
+  border: 0;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+  cursor: text;
+}
+
+.stepper-input:focus {
+  background: rgba(255, 255, 255, .12);
+  box-shadow: 0 0 0 1px var(--theme-focus);
+}
+
 .round-step {
   width: 40px;
   height: 40px;
@@ -2806,6 +2820,46 @@ button:disabled {
 
 .swatch.selected {
   border-color: #fff;
+}
+
+#autoSyncCueList {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+#autoSyncCueList:empty {
+  display: none;
+}
+
+.sync-cue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.sync-cue-list.is-expanded {
+  max-height: min(360px, 45vh);
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .3) transparent;
+}
+
+.sync-cue-list.is-expanded::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sync-cue-list.is-expanded::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .3);
+}
+
+.sync-cue-toggle {
+  align-self: center;
 }
 
 .sync-cue {
@@ -3790,6 +3844,10 @@ button.action:focus-visible {
     border-radius: 14px;
     font-size: 16px;
     line-height: 22px;
+  }
+
+  .stepper-input {
+    width: 132px;
   }
 
   .swatch-row {

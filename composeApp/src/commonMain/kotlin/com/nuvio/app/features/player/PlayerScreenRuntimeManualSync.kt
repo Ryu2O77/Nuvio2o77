@@ -1,9 +1,13 @@
 package com.nuvio.app.features.player
 
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
-/** Nearby subtitle lines offered as sync references after a capture. */
+/** Nearby subtitle lines offered as sync references after a capture before expanding the list. */
 internal const val SUBTITLE_AUTO_SYNC_VISIBLE_CUES = 8
+
+/** Nearest lines sent to the desktop UI so its list can expand and scroll past the first page. */
+internal const val SUBTITLE_AUTO_SYNC_EXPANDED_CUES = 40
 
 /**
  * Stable identity of the subtitle the manual delay belongs to: the selected addon/local subtitle
@@ -53,6 +57,40 @@ internal fun formatSubtitleDelay(delayMs: Int): String {
     val seconds = absoluteMs / 1000
     val millis = absoluteMs % 1000
     return "$sign$seconds.${millis.toString().padStart(3, '0')}s"
+}
+
+/** Editable text shown while the delay field is focused: seconds with a sign, no unit suffix. */
+internal fun formatSubtitleDelayInput(delayMs: Int): String =
+    formatSubtitleDelay(delayMs).removeSuffix("s")
+
+private val SUBTITLE_DELAY_INPUT_REGEX = Regex("""^-?(\d+(\.\d*)?|\.\d+)$""")
+
+/**
+ * Parses what the user typed into the delay field. Bare numbers are seconds (the same unit the
+ * field shows), a trailing `s` is also accepted, and `ms` switches to milliseconds. Commas work
+ * as decimal separators. Returns null when the text is not a valid number.
+ */
+internal fun parseSubtitleDelayInput(raw: String): Int? {
+    var text = raw.trim().lowercase().replace(',', '.')
+    if (text.isEmpty()) return null
+    val multiplier: Double
+    when {
+        text.endsWith("ms") -> {
+            multiplier = 1.0
+            text = text.dropLast(2).trim()
+        }
+        text.endsWith("s") -> {
+            multiplier = 1_000.0
+            text = text.dropLast(1).trim()
+        }
+        else -> multiplier = 1_000.0
+    }
+    if (text.startsWith("+")) text = text.substring(1)
+    if (!SUBTITLE_DELAY_INPUT_REGEX.matches(text)) return null
+    val value = text.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+    val millis = value * multiplier
+    if (!millis.isFinite() || millis < Int.MIN_VALUE || millis > Int.MAX_VALUE) return null
+    return millis.roundToLong().toInt()
 }
 
 /** AutoSync's delay for the subtitle it chose, or 0 when the user switched to another one. */

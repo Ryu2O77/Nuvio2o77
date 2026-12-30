@@ -35,6 +35,30 @@ class ManualSubtitleSyncTest {
         assertEquals(SUBTITLE_AUTO_SYNC_VISIBLE_CUES, nearest.size)
         assertEquals(SUBTITLE_AUTO_SYNC_VISIBLE_CUES, 8)
         assertEquals("line-10", nearest.first().text)
+
+        // Expanding the list exposes more nearby lines without changing their ranking.
+        val expanded = nearestSubtitleSyncCues(state, limit = SUBTITLE_AUTO_SYNC_EXPANDED_CUES)
+        assertEquals(20, expanded.size)
+        assertEquals("line-10", expanded.first().text)
+    }
+
+    @Test
+    fun delayInputRoundTripsAndAcceptsSecondsOrMilliseconds() {
+        assertEquals("+1.230", formatSubtitleDelayInput(1_230))
+        assertEquals("-0.500", formatSubtitleDelayInput(-500))
+        assertEquals(1_230, parseSubtitleDelayInput(formatSubtitleDelayInput(1_230)))
+        assertEquals(-500, parseSubtitleDelayInput(formatSubtitleDelayInput(-500)))
+        assertEquals(1_230, parseSubtitleDelayInput("1.23"))
+        assertEquals(1_230, parseSubtitleDelayInput("+1.23s"))
+        assertEquals(1_230, parseSubtitleDelayInput("1,23"))
+        assertEquals(-500, parseSubtitleDelayInput("-0.5"))
+        assertEquals(250, parseSubtitleDelayInput("250ms"))
+        assertEquals(250, parseSubtitleDelayInput(" 250 ms "))
+        assertEquals(0, parseSubtitleDelayInput("0"))
+        assertNull(parseSubtitleDelayInput(""))
+        assertNull(parseSubtitleDelayInput("abc"))
+        assertNull(parseSubtitleDelayInput("1.2.3"))
+        assertNull(parseSubtitleDelayInput("--1"))
     }
 
     @Test

@@ -427,6 +427,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         captureLineLabel = stringResource(Res.string.compose_player_capture_line),
         selectAddonSubtitleFirstLabel = stringResource(Res.string.compose_player_select_addon_subtitle_first),
         loadingSubtitleLinesLabel = stringResource(Res.string.compose_player_loading_lines),
+        showMoreLabel = stringResource(Res.string.compose_player_show_more),
+        showLessLabel = stringResource(Res.string.compose_player_show_less),
         fontSizeLabel = stringResource(Res.string.compose_player_font_size),
         outlineLabel = stringResource(Res.string.compose_player_outline),
         boldLabel = stringResource(Res.string.compose_player_bold),
@@ -1306,6 +1308,7 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         }
         "subtitleVisibility" -> playerController?.setSubtitleVisible(value != 0.0)
         "subtitleDelayDelta" -> setSubtitleDelay((subtitleDelayMs + value.toInt()).coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS))
+        "subtitleDelaySet" -> setSubtitleDelay(value.roundToInt())
         "subtitleDelayReset" -> setSubtitleDelay(0)
         "subtitleDelayUndo" -> undoSubtitleDelay()
         "subtitleAutoSyncCapture" -> captureSubtitleAutoSyncTime()
@@ -2114,7 +2117,7 @@ private fun PlayerScreenRuntime.buildPlayerControlSubtitleCueItems(): List<Playe
 }
 
 private fun PlayerScreenRuntime.playerControlsNearestSubtitleCues(): List<SubtitleSyncCue> =
-    nearestSubtitleSyncCues(subtitleAutoSyncState)
+    nearestSubtitleSyncCues(subtitleAutoSyncState, limit = SUBTITLE_AUTO_SYNC_EXPANDED_CUES)
 
 private fun formatPlayerControlsCueTimestamp(timeMs: Long): String {
     val totalSeconds = (timeMs / 1000L).coerceAtLeast(0L)
