@@ -86,6 +86,14 @@ class ManualSubtitleSyncTest {
             SUBTITLE_DELAY_MAX_MS,
             subtitleAutoSyncCueDelayMs(capturedPositionMs = 999_000L, cue = SubtitleSyncCue(startTimeMs = 0L, text = "far")),
         )
+        // Gaps longer than a minute between dialogue lines keep their real offset instead of
+        // being capped at the old one-minute limit.
+        assertEquals(
+            74_700,
+            subtitleAutoSyncCueDelayMs(capturedPositionMs = 75_000L, cue = SubtitleSyncCue(startTimeMs = 0L, text = "far")),
+        )
+        assertEquals(600_000, SUBTITLE_DELAY_MAX_MS)
+        assertEquals(-600_000, SUBTITLE_DELAY_MIN_MS)
     }
 
     @Test
