@@ -421,6 +421,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         noSubtitlesLabel = stringResource(Res.string.compose_player_no_subtitles_found),
         subtitleDelayLabel = stringResource(Res.string.compose_player_subtitle_delay),
         resetLabel = stringResource(Res.string.compose_player_reset),
+        undoLabel = stringResource(Res.string.compose_player_undo),
         autoSyncLabel = stringResource(Res.string.compose_player_auto_sync),
         reloadSmallLabel = stringResource(Res.string.compose_player_reload),
         captureLineLabel = stringResource(Res.string.compose_player_capture_line),
@@ -524,6 +525,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         subtitleOverlayEnabled = !playerSettingsUiState.useLibass,
         subtitleStyle = activeSubtitleStyle,
         subtitleDelayMs = subtitleDelayMs,
+        subtitleDelayCanUndo = subtitleDelayUndoMs != null,
         hasSelectedAddonSubtitle = selectedAddonSubtitle != null,
         subtitleAutoSyncCapturedPositionMs = subtitleAutoSyncState.capturedPositionMs ?: -1L,
         subtitleAutoSyncCues = playerControlAutoSyncCues,
@@ -1305,6 +1307,7 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "subtitleVisibility" -> playerController?.setSubtitleVisible(value != 0.0)
         "subtitleDelayDelta" -> setSubtitleDelay((subtitleDelayMs + value.toInt()).coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS))
         "subtitleDelayReset" -> setSubtitleDelay(0)
+        "subtitleDelayUndo" -> undoSubtitleDelay()
         "subtitleAutoSyncCapture" -> captureSubtitleAutoSyncTime()
         "subtitleAutoSyncReload" -> loadSubtitleAutoSyncCues(force = true)
         "subtitleAutoSyncCue" -> {
@@ -2092,22 +2095,26 @@ private fun PlayerScreenRuntime.buildPlayerControlSubtitleSelection(): PlayerCon
     )
 }
 
-private fun PlayerScreenRuntime.buildPlayerControlSubtitleCueItems(): List<PlayerControlSubtitleCueItem> =
-    playerControlsNearestSubtitleCues().mapIndexed { index, cue ->
+private fun PlayerScreenRuntime.buildPlayerControlSubtitleCueItems(): List<PlayerControlSubtitleCueItem> {
+    val capturedPositionMs = subtitleAutoSyncState.capturedPositionMs
+    return playerControlsNearestSubtitleCues().mapIndexed { index, cue ->
         PlayerControlSubtitleCueItem(
             index = index,
             timeMs = cue.startTimeMs,
+            endTimeMs = cue.endTimeMs,
             timeLabel = formatPlayerControlsCueTimestamp(cue.startTimeMs),
             text = cue.text,
+            offsetLabel = if (capturedPositionMs != null) {
+                formatSubtitleDelay(subtitleAutoSyncCueDelayMs(capturedPositionMs, cue))
+            } else {
+                ""
+            },
         )
     }
-
-private fun PlayerScreenRuntime.playerControlsNearestSubtitleCues(): List<SubtitleSyncCue> {
-    val capturedPositionMs = subtitleAutoSyncState.capturedPositionMs ?: return emptyList()
-    return subtitleAutoSyncState.cues
-        .sortedBy { abs(it.startTimeMs - capturedPositionMs) }
-        .take(5)
 }
+
+private fun PlayerScreenRuntime.playerControlsNearestSubtitleCues(): List<SubtitleSyncCue> =
+    nearestSubtitleSyncCues(subtitleAutoSyncState)
 
 private fun formatPlayerControlsCueTimestamp(timeMs: Long): String {
     val totalSeconds = (timeMs / 1000L).coerceAtLeast(0L)
@@ -2367,6 +2374,8 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         },
         onSubtitleDelayChanged = { delayMs -> setSubtitleDelay(delayMs) },
         onSubtitleDelayReset = { setSubtitleDelay(0) },
+        subtitleDelayCanUndo = subtitleDelayUndoMs != null,
+        onSubtitleDelayUndo = { undoSubtitleDelay() },
         onAutoSyncCapture = { captureSubtitleAutoSyncTime() },
         onAutoSyncCueSelected = { cue -> applySubtitleAutoSyncCue(cue) },
         onAutoSyncReload = { loadSubtitleAutoSyncCues(force = true) },

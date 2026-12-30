@@ -36,6 +36,7 @@ internal fun PlayerScreenRuntime.configureAutoSyncController(
     controller.setAutoSyncSubtitleCandidates(currentAutoSyncCandidates())
     controller.setAutoSyncOverrides(autoSyncOverrides.toMap())
     controller.setAutoSyncAppliedListener { subtitleUrl, delayMs ->
+        val previousDelayKey = activeSubtitleDelayKey
         val appliedSubtitle = addonSubtitles.firstOrNull { it.url == subtitleUrl }
         selectedAddonSubtitleId = appliedSubtitle?.selectionKey ?: subtitleUrl
         selectedSubtitleIndex = -1
@@ -45,15 +46,19 @@ internal fun PlayerScreenRuntime.configureAutoSyncController(
             persistAddonSubtitlePreference(appliedSubtitle)
         }
 
-        val appliedDelayMs = delayMs.coerceIn(
+        val appliedDelayKey = appliedSubtitle?.selectionKey ?: subtitleUrl
+        if (previousDelayKey != appliedDelayKey) {
+            // AutoSync may hand over to another subtitle: that subtitle keeps its own manual delay.
+            subtitleDelayUndoMs = null
+            restoreSubtitleDelayForActiveSubtitle()
+        }
+        // AutoSync's delay stacks under the manual offset instead of replacing it.
+        subtitleAutoSyncBaseDelayKey = appliedDelayKey
+        subtitleAutoSyncBaseDelayMs = delayMs.coerceIn(
             SUBTITLE_DELAY_MIN_MS,
             SUBTITLE_DELAY_MAX_MS,
         )
-        subtitleDelayMs = appliedDelayMs
-        PlayerTrackPreferenceStorage.saveSubtitleDelayMs(
-            playbackSession.videoId,
-            appliedDelayMs,
-        )
+        applyActiveSubtitleDelay()
     }
 }
 

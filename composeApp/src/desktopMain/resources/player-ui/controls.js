@@ -117,6 +117,7 @@ const subtitleDelayMinus = document.getElementById("subtitleDelayMinus");
 const subtitleDelayValue = document.getElementById("subtitleDelayValue");
 const subtitleDelayPlus = document.getElementById("subtitleDelayPlus");
 const subtitleDelayReset = document.getElementById("subtitleDelayReset");
+const subtitleDelayUndo = document.getElementById("subtitleDelayUndo");
 const autoSyncLabel = document.getElementById("autoSyncLabel");
 const autoSyncReload = document.getElementById("autoSyncReload");
 const autoSyncCapture = document.getElementById("autoSyncCapture");
@@ -1569,10 +1570,19 @@ const renderAutoSyncCues = () => {
   } else {
     autoSyncStatus.textContent = "";
   }
+  const capturedPositionMs = Number(state.subtitleAutoSyncCapturedPositionMs);
   normalizeItems(state.subtitleAutoSyncCues).forEach(cue => {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "sync-cue";
+    const startMs = Number(cue.timeMs);
+    const endMs = Number(cue.endTimeMs);
+    if (typeof state.subtitleAutoSyncCapturedPositionMs === "number" &&
+        Number.isFinite(capturedPositionMs) && capturedPositionMs >= 0 &&
+        Number.isFinite(startMs) && Number.isFinite(endMs) &&
+        startMs <= capturedPositionMs && capturedPositionMs <= endMs) {
+      row.classList.add("is-current");
+    }
     row.addEventListener("click", event => {
       event.stopPropagation();
       send("subtitleAutoSyncCue", Number(cue.index) || 0);
@@ -1586,6 +1596,12 @@ const renderAutoSyncCues = () => {
     text.textContent = cue.text || "";
     row.appendChild(time);
     row.appendChild(text);
+    if (cue.offsetLabel) {
+      const offset = document.createElement("span");
+      offset.className = "sync-offset";
+      offset.textContent = cue.offsetLabel;
+      row.appendChild(offset);
+    }
     autoSyncCueList.appendChild(row);
   });
 };
@@ -1606,6 +1622,10 @@ const renderSubtitleStylePanel = () => {
   subtitleDelayLabel.textContent = state.subtitleDelayLabel || "Subtitle Delay";
   subtitleDelayValue.textContent = formatDelay(state.subtitleDelayMs);
   subtitleDelayReset.textContent = state.resetLabel || "Reset";
+  if (subtitleDelayUndo) {
+    subtitleDelayUndo.textContent = state.undoLabel || "Undo";
+    subtitleDelayUndo.disabled = state.subtitleDelayCanUndo !== true;
+  }
   autoSyncLabel.textContent = state.autoSyncLabel || "Auto Sync";
   autoSyncReload.textContent = state.reloadSmallLabel || "Reload";
   autoSyncCapture.textContent = state.captureLineLabel || "Capture";
@@ -3498,18 +3518,59 @@ if (subtitleDownloadCurrent) {
     send(selected.downloadKind === "embedded" ? "downloadEmbeddedSubtitle" : "downloadAddonSubtitle", selected.index);
   });
 }
-subtitleDelayMinus.addEventListener("click", event => {
-  event.stopPropagation();
-  send("subtitleDelayDelta", -100);
-});
-subtitleDelayPlus.addEventListener("click", event => {
-  event.stopPropagation();
-  send("subtitleDelayDelta", 100);
-});
+// Quick-sync stepper: a tap moves one step, holding repeats it after a short delay.
+const bindHoldRepeatStep = (button, action, { startMs = 500, repeatMs = 100 } = {}) => {
+  if (!button) return;
+  let holdTimer = 0;
+  let repeatTimer = 0;
+  let didRepeat = false;
+  const stop = () => {
+    window.clearTimeout(holdTimer);
+    window.clearInterval(repeatTimer);
+    holdTimer = 0;
+    repeatTimer = 0;
+  };
+  const finish = () => {
+    stop();
+    window.setTimeout(() => {
+      didRepeat = false;
+    }, 60);
+  };
+  button.addEventListener("pointerdown", event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    didRepeat = false;
+    stop();
+    holdTimer = window.setTimeout(() => {
+      didRepeat = true;
+      action();
+      repeatTimer = window.setInterval(action, repeatMs);
+    }, startMs);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(name => button.addEventListener(name, finish));
+  window.addEventListener("pointerup", finish);
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    stop();
+    if (didRepeat) {
+      didRepeat = false;
+      return;
+    }
+    action();
+  });
+};
+bindHoldRepeatStep(subtitleDelayMinus, () => send("subtitleDelayDelta", -100));
+bindHoldRepeatStep(subtitleDelayPlus, () => send("subtitleDelayDelta", 100));
 subtitleDelayReset.addEventListener("click", event => {
   event.stopPropagation();
   send("subtitleDelayReset", 0);
 });
+if (subtitleDelayUndo) {
+  subtitleDelayUndo.addEventListener("click", event => {
+    event.stopPropagation();
+    if (state.subtitleDelayCanUndo !== true) return;
+    send("subtitleDelayUndo", 0);
+  });
+}
 autoSyncReload.addEventListener("click", event => {
   event.stopPropagation();
   send("subtitleAutoSyncReload", 0);
@@ -3950,6 +4011,8 @@ window.playerUpdate = update => {
 };
 
 window.playerControls = nextState => {
+  const hadReceivedPlayerControls = hasReceivedPlayerControls;
+  const previousSubtitleDelayMs = Number(state.subtitleDelayMs);
   const previousCloseToken = Number(state.closeModalsToken) || 0;
   const previousSubmitIntroSuccessToken = Number(state.submitIntroSuccessToken) || 0;
   const previousNotificationToken = Number(state.notificationToken) || 0;
@@ -3988,6 +4051,15 @@ window.playerControls = nextState => {
   const notificationToken = Number(state.notificationToken) || 0;
   if (notificationToken !== previousNotificationToken) {
     showPlayerToast(state.notificationMessage);
+  }
+  // Quick-sync HUD: any change of the subtitle delay (G/H keys, +/- buttons, line pick, undo,
+  // reset or restoring a subtitle's saved delay) shows the resulting offset without opening a panel.
+  const nextSubtitleDelayMs = Number(state.subtitleDelayMs);
+  if (hadReceivedPlayerControls &&
+      Number.isFinite(previousSubtitleDelayMs) &&
+      Number.isFinite(nextSubtitleDelayMs) &&
+      nextSubtitleDelayMs !== previousSubtitleDelayMs) {
+    showPlayerToast(`${state.subtitleDelayLabel || "Subtitle Delay"} ${formatDelay(nextSubtitleDelayMs)}`);
   }
   if (!replayingParty) applyPartyControls(previousParty);
   if (state.showP2pConsent && activeModal !== "p2pConsent") {

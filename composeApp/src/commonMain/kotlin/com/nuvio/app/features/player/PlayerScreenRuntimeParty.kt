@@ -149,6 +149,7 @@ internal fun PlayerScreenRuntime.endParty() {
 }
 
 internal fun PlayerScreenRuntime.toggleOwnPlayback(revealControls: Boolean = true) {
+    subtitleAutoSyncResumeAfterApply = false
     if (revealControls) controlsVisible = true
     when {
         shouldPlay -> {

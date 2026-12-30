@@ -82,6 +82,25 @@ internal actual object PlayerTrackPreferenceStorage {
         )
     }
 
+    actual fun loadSubtitleDelayMs(videoId: String, subtitleKey: String): Int? {
+        val id = videoId.normalizedStorageId() ?: return null
+        val key = subtitleDelayStorageId(subtitleKey) ?: return null
+        return store.getInt(scopedKey(subtitleDelayMsKey, "$id|$key"))
+    }
+
+    actual fun saveSubtitleDelayMs(videoId: String, subtitleKey: String?, delayMs: Int) {
+        val id = videoId.normalizedStorageId() ?: return
+        val key = subtitleDelayStorageId(subtitleKey)
+        if (key == null) {
+            saveSubtitleDelayMs(videoId, delayMs)
+            return
+        }
+        store.putInt(
+            scopedKey(subtitleDelayMsKey, "$id|$key"),
+            delayMs.coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS),
+        )
+    }
+
     actual fun loadAudioDelayMs(audioOutputKey: String): Int? {
         val id = audioOutputKey.normalizedStorageId() ?: return null
         return store.getInt(scopedKey(audioDelayMsKey, id))

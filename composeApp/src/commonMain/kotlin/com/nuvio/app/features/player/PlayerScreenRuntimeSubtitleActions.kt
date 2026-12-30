@@ -3,9 +3,8 @@ package com.nuvio.app.features.player
 import com.nuvio.app.core.i18n.localizedNoSubtitleLinesFound
 import com.nuvio.app.core.i18n.localizedSubtitleLinesLoadError
 import com.nuvio.app.core.ui.NuvioToastController
-import com.nuvio.app.features.addons.httpGetTextWithHeaders
 import com.nuvio.app.features.addons.httpRequestRaw
-import com.nuvio.app.features.autosync.AutoSyncPlayerController
+import com.nuvio.app.features.autosync.AutomaticSubtitleSync
 import com.nuvio.app.features.fork.ForkSettingsRepository
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
 import com.nuvio.app.isDesktop
@@ -72,12 +71,27 @@ private fun PlayerScreenRuntime.persistComputedVideoHash(enriched: SubtitleReque
     StreamLinkCacheRepository.updateVideoHash(cacheKey, enriched.videoHash, enriched.videoSize)
 }
 
+/**
+ * Manual delay is an offset on top of AutoSync: it never cancels a sync in progress, it is saved
+ * for the active subtitle only, and the previous value stays available for one-step undo.
+ */
 internal fun PlayerScreenRuntime.setSubtitleDelay(delayMs: Int) {
-    (playerController as? AutoSyncPlayerController)?.cancelForManualSubtitleDelay() // AutoSync hook
     val clamped = delayMs.coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
+    if (clamped == subtitleDelayMs) return
+    subtitleDelayUndoMs = subtitleDelayMs
     subtitleDelayMs = clamped
-    PlayerTrackPreferenceStorage.saveSubtitleDelayMs(playbackSession.videoId, clamped)
-    playerController?.setSubtitleDelayMs(clamped)
+    persistSubtitleDelay(clamped)
+    applyActiveSubtitleDelay()
+}
+
+/** Restores the manual delay from before the last manual change or AutoSync line pick. */
+internal fun PlayerScreenRuntime.undoSubtitleDelay() {
+    val previous = subtitleDelayUndoMs ?: return
+    subtitleDelayUndoMs = null
+    val clamped = previous.coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
+    subtitleDelayMs = clamped
+    persistSubtitleDelay(clamped)
+    applyActiveSubtitleDelay()
 }
 
 internal fun PlayerScreenRuntime.loadSubtitleAutoSyncCues(force: Boolean = false) {
@@ -85,12 +99,16 @@ internal fun PlayerScreenRuntime.loadSubtitleAutoSyncCues(force: Boolean = false
     if (!force && subtitleAutoSyncState.cues.isNotEmpty()) return
     // Offline: the cue download would only hang, so skip it and leave the state as is.
     if (isNetworkOffline()) return
+    val headers = sanitizePlaybackHeaders(
+        externalSubtitles.firstOrNull { it.url == subtitle.url }?.headers ?: activeSourceHeaders,
+    )
     subtitleAutoSyncState = subtitleAutoSyncState.copy(isLoading = true, errorMessage = null)
     scope.launch {
         val result = runCatching {
-            val body = httpGetTextWithHeaders(
+            val body = AutomaticSubtitleSync.downloadSubtitleBody(
                 url = subtitle.url,
-                headers = sanitizePlaybackHeaders(activeSourceHeaders),
+                headers = headers,
+                languageHint = subtitle.language,
             )
             fixSubtitleSyncCuesForDisplay(PlayerSubtitleCueParser.parse(body, subtitle.url))
         }
@@ -112,9 +130,23 @@ internal fun PlayerScreenRuntime.loadSubtitleAutoSyncCues(force: Boolean = false
     }
 }
 
+/**
+ * Captures the current line reference with the player paused: the position is exact instead of
+ * drifting while the user reads the nearby lines, and picking a line resumes playback if this
+ * capture paused it.
+ */
 internal fun PlayerScreenRuntime.captureSubtitleAutoSyncTime() {
+    val isPlaying = playbackSnapshot.isPlaying && !playbackSnapshot.isLoading
+    val canPause = isPlaying && !isPartyControlLocked
+    val positionMs = if (isPlaying) currentPlaybackPositionMs() else playbackSnapshot.positionMs
+    if (canPause) {
+        shouldPlay = false
+        playerController?.pause()
+        publishPartyPlayback(positionMs = positionMs)
+    }
+    subtitleAutoSyncResumeAfterApply = canPause
     subtitleAutoSyncState = subtitleAutoSyncState.copy(
-        capturedPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L),
+        capturedPositionMs = positionMs.coerceAtLeast(0L),
         errorMessage = null,
     )
     loadSubtitleAutoSyncCues()
@@ -122,10 +154,15 @@ internal fun PlayerScreenRuntime.captureSubtitleAutoSyncTime() {
 
 internal fun PlayerScreenRuntime.applySubtitleAutoSyncCue(cue: SubtitleSyncCue) {
     val capturedPositionMs = subtitleAutoSyncState.capturedPositionMs ?: return
-    val newDelayMs = (capturedPositionMs - cue.startTimeMs - SUBTITLE_AUTO_SYNC_REACTION_COMPENSATION_MS)
-        .toInt()
-        .coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
-    setSubtitleDelay(newDelayMs)
+    setSubtitleDelay(subtitleAutoSyncCueDelayMs(capturedPositionMs, cue))
+    if (subtitleAutoSyncResumeAfterApply) {
+        subtitleAutoSyncResumeAfterApply = false
+        if (!isPartyControlLocked) {
+            shouldPlay = true
+            playerController?.play()
+            publishPartyPlayback(positionMs = capturedPositionMs.coerceAtLeast(0L))
+        }
+    }
 }
 
 private const val SUBTITLE_DOWNLOAD_MAX_BYTES = 16 * 1024 * 1024

@@ -256,12 +256,28 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
     }
 
     LaunchedEffect(playbackSession.videoId) {
-        subtitleDelayMs = PlayerTrackPreferenceStorage.loadSubtitleDelayMs(playbackSession.videoId) ?: 0
         subtitleAutoSyncState = SubtitleAutoSyncUiState()
+        subtitleAutoSyncBaseDelayMs = 0
+        subtitleAutoSyncBaseDelayKey = null
+        subtitleDelayUndoMs = null
+        subtitleAutoSyncResumeAfterApply = false
     }
 
-    LaunchedEffect(playerController, subtitleDelayMs) {
-        playerController?.setSubtitleDelayMs(subtitleDelayMs)
+    // Each subtitle brings its own manual delay; the video-wide delay is only the fallback.
+    val subtitleDelayKey = activeSubtitleDelayKey
+    LaunchedEffect(playbackSession.videoId, subtitleDelayKey) {
+        subtitleDelayUndoMs = null
+        // Leaving the subtitle AutoSync chose drops its offset; the applied listener keeps it
+        // while the key still matches.
+        if (subtitleAutoSyncBaseDelayKey != subtitleDelayKey) {
+            subtitleAutoSyncBaseDelayKey = null
+            subtitleAutoSyncBaseDelayMs = 0
+        }
+        restoreSubtitleDelayForActiveSubtitle()
+    }
+
+    LaunchedEffect(playerController, subtitleDelayMs, subtitleAutoSyncBaseDelayMs, subtitleAutoSyncBaseDelayKey) {
+        applyActiveSubtitleDelay()
     }
 
     BindAudioDelayEffects()
@@ -270,6 +286,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
 
     LaunchedEffect(selectedAddonSubtitleId, useCustomSubtitles, activeSourceUrl) {
         subtitleAutoSyncState = SubtitleAutoSyncUiState()
+        subtitleAutoSyncResumeAfterApply = false
     }
 
     val isAssActive = isAssSubtitleStyleActive

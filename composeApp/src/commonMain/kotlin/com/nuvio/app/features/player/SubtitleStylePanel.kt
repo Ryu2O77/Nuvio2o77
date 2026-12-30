@@ -47,9 +47,9 @@ import nuvio.composeapp.generated.resources.compose_player_reset
 import nuvio.composeapp.generated.resources.compose_player_select_addon_subtitle_first
 import nuvio.composeapp.generated.resources.compose_player_style
 import nuvio.composeapp.generated.resources.compose_player_subtitle_delay
+import nuvio.composeapp.generated.resources.compose_player_undo
 import nuvio.composeapp.generated.resources.subtitle_reset_appearance
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -67,6 +67,8 @@ fun SubtitleStylePanel(
     onStyleChanged: (SubtitleStyleState) -> Unit,
     onSubtitleDelayChanged: (Int) -> Unit,
     onSubtitleDelayReset: () -> Unit,
+    subtitleDelayCanUndo: Boolean = false,
+    onSubtitleDelayUndo: () -> Unit = {},
     onAutoSyncCapture: () -> Unit,
     onAutoSyncCueSelected: (SubtitleSyncCue) -> Unit,
     onAutoSyncReload: () -> Unit,
@@ -87,23 +89,35 @@ fun SubtitleStylePanel(
         }
 
         SubtitleStyleSection(title = stringResource(Res.string.compose_player_subtitle_delay)) {
+            val decreaseDelay = {
+                onSubtitleDelayChanged(
+                    (subtitleDelayMs - SUBTITLE_DELAY_STEP_MS).coerceAtLeast(SUBTITLE_DELAY_MIN_MS),
+                )
+            }
+            val increaseDelay = {
+                onSubtitleDelayChanged(
+                    (subtitleDelayMs + SUBTITLE_DELAY_STEP_MS).coerceAtMost(SUBTITLE_DELAY_MAX_MS),
+                )
+            }
             SubtitleStyleStepper(
                 value = formatSubtitleDelay(subtitleDelayMs),
-                onDecrease = {
-                    onSubtitleDelayChanged(
-                        (subtitleDelayMs - SUBTITLE_DELAY_STEP_MS).coerceAtLeast(SUBTITLE_DELAY_MIN_MS),
-                    )
-                },
-                onIncrease = {
-                    onSubtitleDelayChanged(
-                        (subtitleDelayMs + SUBTITLE_DELAY_STEP_MS).coerceAtMost(SUBTITLE_DELAY_MAX_MS),
-                    )
-                },
+                onDecrease = decreaseDelay,
+                onIncrease = increaseDelay,
+                // Hold-to-repeat: quick fine tuning without repeated taps.
+                onDecreaseHold = { decreaseDelay() },
+                onIncreaseHold = { increaseDelay() },
             )
-            SubtitleTextAction(
-                label = stringResource(Res.string.compose_player_reset),
-                onClick = onSubtitleDelayReset,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SubtitleTextAction(
+                    label = stringResource(Res.string.compose_player_reset),
+                    onClick = onSubtitleDelayReset,
+                )
+                SubtitleTextAction(
+                    label = stringResource(Res.string.compose_player_undo),
+                    enabled = subtitleDelayCanUndo,
+                    onClick = onSubtitleDelayUndo,
+                )
+            }
         }
 
         SubtitleAppearanceControls(
@@ -262,11 +276,7 @@ private fun SubtitleAutoSyncSection(
 ) {
     val tokens = MaterialTheme.nuvio
     val capturedPositionMs = state.capturedPositionMs
-    val nearestCues = if (capturedPositionMs == null) {
-        emptyList()
-    } else {
-        state.cues.sortedBy { abs(it.startTimeMs - capturedPositionMs) }.take(5)
-    }
+    val nearestCues = nearestSubtitleSyncCues(state)
 
     SubtitleStyleSection(title = stringResource(Res.string.compose_player_auto_sync)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -305,11 +315,16 @@ private fun SubtitleAutoSyncSection(
         }
 
         nearestCues.forEach { cue ->
+            val isOnScreen = capturedPositionMs != null &&
+                cue.startTimeMs <= capturedPositionMs && capturedPositionMs <= cue.endTimeMs
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .background(
+                        if (isOnScreen) tokens.colors.accent.copy(alpha = 0.18f)
+                        else Color.White.copy(alpha = 0.06f),
+                    )
                     .clickable { onCueSelected(cue) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -329,6 +344,13 @@ private fun SubtitleAutoSyncSection(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (capturedPositionMs != null) {
+                    Text(
+                        text = formatSubtitleDelay(subtitleAutoSyncCueDelayMs(capturedPositionMs, cue)),
+                        color = Color.White.copy(alpha = 0.72f),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
             }
         }
     }
@@ -365,14 +387,6 @@ private fun SubtitleHelperText(text: String) {
         color = Color.White.copy(alpha = 0.7f),
         style = MaterialTheme.typography.bodySmall,
     )
-}
-
-private fun formatSubtitleDelay(delayMs: Int): String {
-    val sign = if (delayMs >= 0) "+" else "-"
-    val absoluteMs = abs(delayMs)
-    val seconds = absoluteMs / 1000
-    val millis = absoluteMs % 1000
-    return "$sign$seconds.${millis.toString().padStart(3, '0')}s"
 }
 
 private fun formatCueTimestamp(timeMs: Long): String {

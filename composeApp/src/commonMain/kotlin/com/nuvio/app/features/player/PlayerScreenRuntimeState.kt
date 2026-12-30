@@ -381,6 +381,14 @@ internal class PlayerScreenRuntime(
     var autoFetchedAddonSubtitlesForKey by mutableStateOf<String?>(null)
     var trackPreferenceRestoreApplied by mutableStateOf(false)
     var subtitleDelayMs by mutableStateOf(0)
+    /** AutoSync's applied delay; the player receives this plus [subtitleDelayMs] for its subtitle. */
+    var subtitleAutoSyncBaseDelayMs by mutableStateOf(0)
+    /** Subtitle identity AutoSync applied [subtitleAutoSyncBaseDelayMs] to. */
+    var subtitleAutoSyncBaseDelayKey by mutableStateOf<String?>(null)
+    /** Manual delay before the last change, offered as a one-step undo. */
+    var subtitleDelayUndoMs by mutableStateOf<Int?>(null)
+    /** The last capture paused playback, so applying a line can resume it. */
+    var subtitleAutoSyncResumeAfterApply by mutableStateOf(false)
     var subtitleFontImportToken by mutableStateOf(0)
     var subtitleFontsRevision by mutableStateOf(0)
     var subtitleFontImportFailed by mutableStateOf(false)

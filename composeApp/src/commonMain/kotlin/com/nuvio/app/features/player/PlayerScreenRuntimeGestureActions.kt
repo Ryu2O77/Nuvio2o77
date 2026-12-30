@@ -159,6 +159,8 @@ internal fun PlayerScreenRuntime.showVolumeFeedback(level: PlayerAudioLevel) {
 }
 
 internal fun PlayerScreenRuntime.togglePlayback(revealControls: Boolean = true) {
+    // The user is driving playback now: stop tracking the capture that paused it.
+    subtitleAutoSyncResumeAfterApply = false
     if (isPartyControlLocked) {
         toggleOwnPlayback(revealControls)
         return
@@ -196,6 +198,7 @@ internal fun PlayerScreenRuntime.toggleFromNativeControls(revealControls: Boolea
 }
 
 internal fun PlayerScreenRuntime.applyNativePlaybackState(play: Boolean) {
+    subtitleAutoSyncResumeAfterApply = false
     if (!isPartyControlLocked) {
         val restart = play && playbackSnapshot.isEnded
         shouldPlay = play

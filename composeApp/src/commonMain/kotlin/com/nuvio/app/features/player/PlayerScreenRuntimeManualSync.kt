@@ -1,0 +1,90 @@
+package com.nuvio.app.features.player
+
+import kotlin.math.abs
+
+/** Nearby subtitle lines offered as sync references after a capture. */
+internal const val SUBTITLE_AUTO_SYNC_VISIBLE_CUES = 8
+
+/**
+ * Stable identity of the subtitle the manual delay belongs to: the selected addon/local subtitle
+ * URL or the built-in track id. Null when subtitles are off, which uses the video-wide delay.
+ */
+internal val PlayerScreenRuntime.activeSubtitleDelayKey: String?
+    get() {
+        if (useCustomSubtitles) {
+            return selectedAddonSubtitle?.selectionKey ?: selectedAddonSubtitleId?.takeIf { it.isNotBlank() }
+        }
+        val index = activeSubtitleIndex
+        if (index < 0) return null
+        val track = availableSubtitleTracks.firstOrNull { it.index == index }
+        val trackId = track?.id?.takeIf { it.isNotBlank() } ?: index.toString()
+        return "track:$trackId"
+    }
+
+/** Delay that aligns [cue] to a reference captured at [capturedPositionMs], reaction included. */
+internal fun subtitleAutoSyncCueDelayMs(capturedPositionMs: Long, cue: SubtitleSyncCue): Int =
+    (capturedPositionMs - cue.startTimeMs - SUBTITLE_AUTO_SYNC_REACTION_COMPENSATION_MS)
+        .toInt()
+        .coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
+
+/**
+ * Nearby lines for the captured position: the line that was on screen comes first, then the
+ * closest starts before and after it. The desktop UI uses this same order through its indexes.
+ */
+internal fun nearestSubtitleSyncCues(
+    state: SubtitleAutoSyncUiState,
+    limit: Int = SUBTITLE_AUTO_SYNC_VISIBLE_CUES,
+): List<SubtitleSyncCue> {
+    val capturedPositionMs = state.capturedPositionMs ?: return emptyList()
+    if (limit <= 0) return emptyList()
+    return state.cues
+        .sortedWith(
+            compareBy<SubtitleSyncCue>(
+                { if (it.startTimeMs <= capturedPositionMs && capturedPositionMs <= it.endTimeMs) 0 else 1 },
+                { abs(it.startTimeMs - capturedPositionMs) },
+            ),
+        )
+        .take(limit)
+}
+
+internal fun formatSubtitleDelay(delayMs: Int): String {
+    val sign = if (delayMs >= 0) "+" else "-"
+    val absoluteMs = abs(delayMs)
+    val seconds = absoluteMs / 1000
+    val millis = absoluteMs % 1000
+    return "$sign$seconds.${millis.toString().padStart(3, '0')}s"
+}
+
+/** AutoSync's delay for the subtitle it chose, or 0 when the user switched to another one. */
+internal val PlayerScreenRuntime.activeSubtitleAutoSyncBaseDelayMs: Int
+    get() = if (subtitleAutoSyncBaseDelayKey == activeSubtitleDelayKey) subtitleAutoSyncBaseDelayMs else 0
+
+/** AutoSync's own delay plus the user's manual offset, clamped to the player's delay range. */
+internal val PlayerScreenRuntime.totalSubtitleDelayMs: Int
+    get() = (activeSubtitleAutoSyncBaseDelayMs + subtitleDelayMs)
+        .coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
+
+/** Pushes the combined delay to the player without cancelling any AutoSync run in progress. */
+internal fun PlayerScreenRuntime.applyActiveSubtitleDelay() {
+    playerController?.setSubtitleDelayMs(totalSubtitleDelayMs)
+}
+
+/** Saves the manual delay for the active subtitle (or the video-wide fallback when none is active). */
+internal fun PlayerScreenRuntime.persistSubtitleDelay(delayMs: Int) {
+    val clamped = delayMs.coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
+    PlayerTrackPreferenceStorage.saveSubtitleDelayMs(
+        playbackSession.videoId,
+        activeSubtitleDelayKey,
+        clamped,
+    )
+}
+
+/** Restores the saved delay of the active subtitle, falling back to the video-wide delay. */
+internal fun PlayerScreenRuntime.restoreSubtitleDelayForActiveSubtitle() {
+    val videoId = playbackSession.videoId
+    val key = activeSubtitleDelayKey
+    val stored = key?.let { PlayerTrackPreferenceStorage.loadSubtitleDelayMs(videoId, it) }
+        ?: PlayerTrackPreferenceStorage.loadSubtitleDelayMs(videoId)
+        ?: 0
+    subtitleDelayMs = stored.coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
+}

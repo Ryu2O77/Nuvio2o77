@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlayerBuiltInSubtitleSelectionTest {
@@ -89,6 +90,51 @@ class PlayerBuiltInSubtitleSelectionTest {
         assertEquals(frenchAddon.url, runtime.selectedAddonSubtitle?.url)
         assertTrue(runtime.isUserExplicitSubtitleSelection)
         assertEquals(listOf(frenchAddon.url), controller.subtitleUrls)
+    }
+
+    @Test
+    fun manualDelayStacksWithAutoSyncOnlyForTheSubtitleAutoSyncChose() {
+        val controller = RecordingController()
+        val runtime = runtime(controller)
+        val chosen = addonSubtitle("en")
+        val other = addonSubtitle("fr")
+        runtime.addonSubtitles = listOf(chosen, other)
+        runtime.useCustomSubtitles = true
+        runtime.selectedAddonSubtitleId = chosen.selectionKey
+        runtime.subtitleDelayMs = 400
+        runtime.subtitleAutoSyncBaseDelayKey = runtime.activeSubtitleDelayKey
+        runtime.subtitleAutoSyncBaseDelayMs = 700
+
+        assertEquals(1_100, runtime.totalSubtitleDelayMs)
+
+        // Switching subtitle drops AutoSync's offset until AutoSync applies one to the new one.
+        runtime.selectedAddonSubtitleId = other.selectionKey
+        assertEquals(400, runtime.totalSubtitleDelayMs)
+        runtime.selectedAddonSubtitleId = chosen.selectionKey
+        assertEquals(1_100, runtime.totalSubtitleDelayMs)
+
+        // The combined delay never exceeds the player's range.
+        runtime.subtitleDelayMs = SUBTITLE_DELAY_MAX_MS
+        assertEquals(SUBTITLE_DELAY_MAX_MS, runtime.totalSubtitleDelayMs)
+    }
+
+    @Test
+    fun manualDelayChangesCanBeUndoneOneStep() {
+        val controller = RecordingController()
+        val runtime = runtime(controller)
+
+        runtime.setSubtitleDelay(100)
+        runtime.setSubtitleDelay(250)
+        assertEquals(250, runtime.subtitleDelayMs)
+        assertEquals(100, runtime.subtitleDelayUndoMs)
+
+        runtime.undoSubtitleDelay()
+        assertEquals(100, runtime.subtitleDelayMs)
+        assertNull(runtime.subtitleDelayUndoMs)
+
+        // Nothing left to undo: the delay stays as it is.
+        runtime.undoSubtitleDelay()
+        assertEquals(100, runtime.subtitleDelayMs)
     }
 
     private fun addonSubtitle(language: String) = AddonSubtitle(

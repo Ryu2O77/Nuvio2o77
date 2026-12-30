@@ -211,6 +211,7 @@ data class PlayerControlsState(
     val noSubtitlesLabel: String = "No subtitles found",
     val subtitleDelayLabel: String = "Subtitle Delay",
     val resetLabel: String = "Reset",
+    val undoLabel: String = "Undo",
     val autoSyncLabel: String = "Auto Sync",
     val reloadSmallLabel: String = "Reload",
     val captureLineLabel: String = "Capture",
@@ -330,6 +331,7 @@ data class PlayerControlsState(
     val subtitleStyle: SubtitleStyleState = SubtitleStyleState.DEFAULT,
     val subtitleOverlayText: String = "",
     val subtitleDelayMs: Int = 0,
+    val subtitleDelayCanUndo: Boolean = false,
     val hasSelectedAddonSubtitle: Boolean = false,
     val subtitleAutoSyncCapturedPositionMs: Long = -1L,
     val subtitleAutoSyncCues: List<PlayerControlSubtitleCueItem> = emptyList(),
@@ -443,8 +445,11 @@ data class PlayerControlSubtitleOptionItem(
 data class PlayerControlSubtitleCueItem(
     val index: Int = 0,
     val timeMs: Long = 0L,
+    val endTimeMs: Long = 0L,
     val timeLabel: String = "",
     val text: String = "",
+    /** Delay this line would apply, shown as a quick-sync hint (for example "+1.230s"). */
+    val offsetLabel: String = "",
 )
 
 internal fun sanitizePlaybackHeaders(headers: Map<String, String>?): Map<String, String> {
