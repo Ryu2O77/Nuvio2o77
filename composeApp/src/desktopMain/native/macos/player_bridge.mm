@@ -2634,7 +2634,7 @@ static void nuvioMpvWakeup(void *ctx) {
 
 - (void)setSubtitleDelayMs:(int)delayMs {
     if (!_mpv) return;
-    int clamped = MAX(-60000, MIN(60000, delayMs));
+    int clamped = MAX(-600000, MIN(600000, delayMs));
     double delaySeconds = (double)clamped / 1000.0;
     mpv_set_property(_mpv, "sub-delay", MPV_FORMAT_DOUBLE, &delaySeconds);
 }

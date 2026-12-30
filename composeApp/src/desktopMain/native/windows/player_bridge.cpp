@@ -1409,7 +1409,7 @@ public:
     void setSubtitleDelayMs(int delayMs) {
         std::lock_guard<std::mutex> lock(mpvMutex);
         if (!mpv) return;
-        int clamped = std::max(-60000, std::min(60000, delayMs));
+        int clamped = std::max(-600000, std::min(600000, delayMs));
         double delaySeconds = (double)clamped / 1000.0;
         mpvApi().setProperty(mpv, "sub-delay", MPV_FORMAT_DOUBLE, &delaySeconds);
     }

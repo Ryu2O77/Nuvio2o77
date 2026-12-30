@@ -2539,7 +2539,10 @@ JNIEXPORT void JNICALL NP(setSubtitleVisible)(JNIEnv *, jobject, jlong handle, j
 
 JNIEXPORT void JNICALL NP(setSubtitleDelayMs)(JNIEnv *, jobject, jlong handle, jint delayMs) {
     Player *p = asPlayer(handle);
-    if (p) mpvSetDouble(p->mpv, "sub-delay", delayMs / 1000.0);
+    if (p) {
+        int clamped = delayMs < -600000 ? -600000 : (delayMs > 600000 ? 600000 : delayMs);
+        mpvSetDouble(p->mpv, "sub-delay", clamped / 1000.0);
+    }
 }
 
 JNIEXPORT void JNICALL NP(applySubtitleStyle)(
