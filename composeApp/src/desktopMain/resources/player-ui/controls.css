@@ -4317,6 +4317,23 @@ svg {
   transition: left var(--motion-fast) ease, width var(--motion-fast) ease, background-color var(--motion-fast) ease;
 }
 
+.sync-carousel-ctx {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .16);
+  cursor: pointer;
+}
+
+.sync-carousel-ctx[hidden] {
+  display: none;
+}
+
+.sync-carousel-ctx:hover {
+  background: rgba(255, 255, 255, .34);
+}
+
 .sync-carousel-strip.is-on-frame .sync-carousel-span {
   background: rgba(70, 200, 120, .75);
 }

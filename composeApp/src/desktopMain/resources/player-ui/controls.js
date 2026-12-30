@@ -1930,6 +1930,48 @@ const syncCarouselControls = () => {
   if (syncCarouselOpacity.value !== String(carouselOpacity)) syncCarouselOpacity.value = String(carouselOpacity);
 };
 
+// Neighbouring lines drawn on the strip (dim blocks) around the selected one, so the delay can be
+// judged against the rhythm of the dialogue. The blocks are pooled: no DOM churn on each tick.
+const CAROUSEL_STRIP_MAX_CONTEXT = 60;
+const carouselStripPool = [];
+const renderCarouselStripContext = (cues, videoMs, delayMs) => {
+  const windowStart = videoMs - CAROUSEL_STRIP_HALF_WINDOW_MS;
+  const windowEnd = videoMs + CAROUSEL_STRIP_HALF_WINDOW_MS;
+  const windowSize = CAROUSEL_STRIP_HALF_WINDOW_MS * 2;
+  // First line that can reach the window; the margin covers long lines that started earlier.
+  let low = 0;
+  let high = cues.length;
+  const startLimit = windowStart - delayMs - 15000;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (cues[mid][0] < startLimit) low = mid + 1;
+    else high = mid;
+  }
+  let used = 0;
+  for (let i = low; i < cues.length && used < CAROUSEL_STRIP_MAX_CONTEXT; i++) {
+    const start = cues[i][0] + delayMs;
+    if (start > windowEnd) break;
+    const end = cues[i][1] + delayMs;
+    if (end < windowStart || i === carouselIndex) continue;
+    let block = carouselStripPool[used];
+    if (!block) {
+      block = document.createElement("div");
+      block.className = "sync-carousel-ctx";
+      syncCarouselStrip.insertBefore(block, syncCarouselSpan);
+      carouselStripPool.push(block);
+    }
+    const left = Math.max(0, ((start - windowStart) / windowSize) * 100);
+    const right = Math.min(100, ((end - windowStart) / windowSize) * 100);
+    block.style.left = `${left}%`;
+    block.style.width = `${Math.max(right - left, 0.5)}%`;
+    block.dataset.index = String(i);
+    block.title = String(cues[i][2] || "");
+    block.hidden = false;
+    used++;
+  }
+  for (let i = used; i < carouselStripPool.length; i++) carouselStripPool[i].hidden = true;
+};
+
 // The cheap part, run on every live tick: delay label, verdict and the sliding strip.
 const renderSyncCarouselLive = (cues, videoMs, delayMs, baseDelayMs) => {
   const cue = cues[carouselIndex];
@@ -1944,6 +1986,7 @@ const renderSyncCarouselLive = (cues, videoMs, delayMs, baseDelayMs) => {
   const windowSize = CAROUSEL_STRIP_HALF_WINDOW_MS * 2;
   const left = Math.max(0, Math.min(100, ((cue[0] + delayMs - windowStart) / windowSize) * 100));
   const right = Math.max(0, Math.min(100, ((cue[1] + delayMs - windowStart) / windowSize) * 100));
+  renderCarouselStripContext(cues, videoMs, delayMs);
   syncCarouselSpan.style.left = `${left}%`;
   syncCarouselSpan.style.width = `${Math.max(right - left, left === right ? 0 : 0.6)}%`;
   let alignMs = videoMs;
@@ -1979,6 +2022,7 @@ const renderSyncCarousel = () => {
     syncCarouselVerdict.classList.remove("is-on-frame");
     syncCarouselStrip.classList.remove("is-on-frame");
     syncCarouselSpan.style.width = "0";
+    carouselStripPool.forEach(block => { block.hidden = true; });
     syncCarouselAlign.disabled = true;
     syncCarouselFollow.disabled = true;
     return;
@@ -2145,6 +2189,16 @@ syncCarouselFollow.addEventListener("click", event => {
 syncCarouselAlign.addEventListener("click", event => {
   event.stopPropagation();
   alignCarouselLine();
+});
+// Clicking a neighbouring block on the strip selects that line.
+syncCarouselStrip.addEventListener("click", event => {
+  const block = event.target instanceof Element ? event.target.closest(".sync-carousel-ctx") : null;
+  if (!block) return;
+  event.stopPropagation();
+  carouselFollow = false;
+  carouselIndex = Number(block.dataset.index) || 0;
+  carouselLastKey = "";
+  renderSyncCarousel();
 });
 syncCarouselGoto.addEventListener("click", event => {
   event.stopPropagation();
