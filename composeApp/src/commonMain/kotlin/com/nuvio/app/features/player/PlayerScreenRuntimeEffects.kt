@@ -1139,6 +1139,15 @@ internal fun PlayerScreenRuntime.removeFailedStreamFromCache() {
 }
 
 /**
+ * "Clear cache" button of the playback error panel: forgets the saved link of this title and every
+ * cached add-on stream list, so the next attempt resolves fresh links instead of reusing a stale one.
+ */
+internal fun PlayerScreenRuntime.clearStreamCachesAfterFailure() {
+    removeFailedStreamFromCache()
+    AddonStreamsCache.clear()
+}
+
+/**
  * Fetches the playing source again from its add-on (re-resolving debrid) and continues from the
  * same position when its link has likely expired:
  * - a link reopened from the reuse-last-link cache, which may have expired since it was saved;

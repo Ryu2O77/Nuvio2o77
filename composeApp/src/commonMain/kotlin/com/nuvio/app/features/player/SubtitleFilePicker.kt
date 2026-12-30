@@ -3,6 +3,9 @@ package com.nuvio.app.features.player
 /** Abre un selector de archivos para elegir un subtítulo local (.ass/.ssa/.srt/.vtt). Solo escritorio; en otras plataformas devuelve null. */
 expect fun pickSubtitleFile(): String?
 
+/** Lee los bytes de un subtítulo local (ruta o file://). Solo escritorio; en otras plataformas devuelve null. */
+expect fun readLocalSubtitleBytes(path: String): ByteArray?
+
 private val localSubtitleLanguageCodes = setOf(
     "es", "en", "fr", "pt", "it", "de", "ja", "ko", "zh", "ru", "ar", "pl",
     "tr", "nl", "sv", "id", "vi", "th", "hi", "el", "he", "uk", "cs", "ro", "hu",

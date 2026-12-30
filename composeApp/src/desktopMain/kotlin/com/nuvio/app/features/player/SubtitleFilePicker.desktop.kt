@@ -23,3 +23,8 @@ private fun pickSubtitleOnAwtThread(): String? {
     if (file.extension.lowercase() !in subtitleExtensions) return null
     return file.absolutePath
 }
+
+actual fun readLocalSubtitleBytes(path: String): ByteArray? = runCatching {
+    val file = if (path.startsWith("file:", ignoreCase = true)) File(java.net.URI(path)) else File(path)
+    if (!file.isFile || file.length() > 20L * 1024 * 1024) null else file.readBytes()
+}.getOrNull()

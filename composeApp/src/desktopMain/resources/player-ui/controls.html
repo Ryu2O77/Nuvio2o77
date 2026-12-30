@@ -220,6 +220,9 @@
           <button class="playback-error-action" id="playbackErrorAction" type="button" data-command="back">
             <span id="playbackErrorActionLabel">Go back</span>
           </button>
+          <button class="playback-error-action playback-error-secondary" id="playbackErrorClearCache" type="button" title="Forget saved links and cached stream lists, then go back">
+            <span>Clear stream cache and go back</span>
+          </button>
         </div>
       </section>
 
@@ -491,6 +494,7 @@
           <div class="sync-carousel-verdict" id="syncCarouselVerdict"></div>
           <div class="sync-carousel-actions">
             <div class="sync-carousel-fine" id="syncCarouselFine"></div>
+            <button class="panel-button" id="syncCarouselGoto" type="button" title="Jump the video to just before this line">Go to this line</button>
             <button class="panel-button sync-carousel-align" id="syncCarouselAlign" type="button">Align line to frame</button>
           </div>
           <div class="sync-carousel-hint" id="syncCarouselHint">Left/Right: pick line &middot; Enter: align (Live: reaction time is compensated) &middot; Up/Down: &plusmn;0.1s (Shift: &plusmn;0.01s) &middot; Wheel: scroll lines</div>

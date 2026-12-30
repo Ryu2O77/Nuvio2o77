@@ -14,6 +14,7 @@ const playbackError = document.getElementById("playbackError");
 const playbackErrorTitle = document.getElementById("playbackErrorTitle");
 const playbackErrorMessage = document.getElementById("playbackErrorMessage");
 const playbackErrorAction = document.getElementById("playbackErrorAction");
+const playbackErrorClearCache = document.getElementById("playbackErrorClearCache");
 const playbackErrorActionLabel = document.getElementById("playbackErrorActionLabel");
 const pauseMetadataOverlay = document.getElementById("pauseMetadataOverlay");
 const pauseWatchingLabel = document.getElementById("pauseWatchingLabel");
@@ -141,6 +142,7 @@ const syncCarouselMatches = document.getElementById("syncCarouselMatches");
 const syncCarouselLive = document.getElementById("syncCarouselLive");
 const syncCarouselOpacity = document.getElementById("syncCarouselOpacity");
 const syncCarouselAlign = document.getElementById("syncCarouselAlign");
+const syncCarouselGoto = document.getElementById("syncCarouselGoto");
 const autoSyncStatus = document.getElementById("autoSyncStatus");
 const autoSyncCueList = document.getElementById("autoSyncCueList");
 const fontSizeLabel = document.getElementById("fontSizeLabel");
@@ -1864,6 +1866,18 @@ const alignCarouselLine = () => {
   send("subtitleDelaySet", carouselAlignDelayMs(cue, Math.max(0, videoMs), Number(state.subtitleBaseDelayMs) || 0));
 };
 
+// Seeks the video to just before the selected line is shown (with the delay in use), so the
+// line can be checked by ear. The cue start is in subtitle time; the screen time adds the delay.
+const CAROUSEL_GOTO_LEAD_MS = 2000;
+const carouselGotoTargetMs = (cue, delayMs) => Math.max(0, cue[0] + delayMs - CAROUSEL_GOTO_LEAD_MS);
+const gotoCarouselLine = () => {
+  const cue = carouselCues()[carouselIndex];
+  if (!cue) return;
+  carouselFollow = true;
+  carouselLastKey = "";
+  send("subtitleCarouselSeek", carouselGotoTargetMs(cue, carouselAppliedDelayMs()));
+};
+
 const nudgeCarouselDelay = deltaMs => send("subtitleDelayDelta", deltaMs);
 
 const buildCarouselFineButtons = () => {
@@ -2079,6 +2093,7 @@ const handleCarouselKey = event => {
     case "ArrowDown": nudgeCarouselDelay(event.shiftKey ? -10 : -100); break;
     case "Enter":
     case "NumpadEnter": alignCarouselLine(); break;
+    case "KeyG": gotoCarouselLine(); break;
     default: return false;
   }
   event.preventDefault();
@@ -2101,6 +2116,10 @@ syncCarouselFollow.addEventListener("click", event => {
 syncCarouselAlign.addEventListener("click", event => {
   event.stopPropagation();
   alignCarouselLine();
+});
+syncCarouselGoto.addEventListener("click", event => {
+  event.stopPropagation();
+  gotoCarouselLine();
 });
 syncCarouselLive.addEventListener("click", event => {
   event.stopPropagation();
@@ -3892,6 +3911,16 @@ const clearPressedButton = () => {
   pressedButton = null;
 };
 
+// A click anywhere outside the carousel panel closes it and gives the normal controls back.
+// The click that closes it is swallowed so it does not also pause the video.
+document.addEventListener("pointerdown", event => {
+  if (activeModal !== "syncCarousel" || event.button !== 0) return;
+  if (event.target instanceof Element && event.target.closest(".sync-carousel-panel")) return;
+  suppressNextRootClick = true;
+  window.setTimeout(clearSuppressNextRootClick, 400);
+  closePlayerModal(true);
+}, true);
+
 document.addEventListener("pointerdown", event => {
   if (event.button === 3) {
     showCommandToast("seekBack");
@@ -3964,6 +3993,11 @@ window.addEventListener("blur", () => {
     suppressNextRootClick = true;
     stopSpeedBoost();
   }
+});
+
+playbackErrorClearCache.addEventListener("click", event => {
+  event.stopPropagation();
+  send("playbackClearCache", 0);
 });
 
 document.querySelectorAll("[data-command]").forEach(button => {

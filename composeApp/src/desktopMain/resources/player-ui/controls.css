@@ -1305,6 +1305,18 @@ button:disabled {
   text-align: center;
 }
 
+.playback-error-secondary {
+  background: transparent;
+  border: 1px solid var(--theme-accent);
+  color: var(--theme-accent);
+  font-size: 15px;
+}
+
+.playback-error-secondary:hover {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
 .playback-error-action:hover {
   background: var(--theme-accent-strong);
 }

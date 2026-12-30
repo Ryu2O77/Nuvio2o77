@@ -100,6 +100,22 @@ internal fun PlayerScreenRuntime.closeSubtitleSyncCarousel() {
     publishPartyPlayback(positionMs = currentPlaybackPositionMs())
 }
 
+/**
+ * "Go to this line": jumps the video to [targetMs] and plays from there, so the line can be
+ * checked by ear. The carousel stays open and the video is no longer paused by it.
+ */
+internal fun PlayerScreenRuntime.seekSubtitleSyncCarousel(targetMs: Long) {
+    if (isPartyControlLocked) return
+    val durationMs = playbackSnapshot.durationMs
+    val seekMs = if (durationMs > 0L) targetMs.coerceIn(0L, durationMs - 1) else targetMs.coerceAtLeast(0L)
+    subtitleCarouselResumeAfterClose = false
+    playerController?.seekTo(seekMs)
+    shouldPlay = true
+    playerController?.play()
+    scheduleProgressSyncAfterSeek()
+    publishPartyPlayback(positionMs = seekMs)
+}
+
 internal fun formatSubtitleDelay(delayMs: Int): String {
     val sign = if (delayMs >= 0) "+" else "-"
     val absoluteMs = abs(delayMs)

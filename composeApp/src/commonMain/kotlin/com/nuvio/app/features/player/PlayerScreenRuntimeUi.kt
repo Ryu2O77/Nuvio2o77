@@ -48,6 +48,7 @@ import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.formatP2pMegabytes
 import com.nuvio.app.features.p2p.formatP2pSpeed
 import com.nuvio.app.features.player.skip.SkipIntroRepository
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.streams.AddonStreamGroup
 import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
 import com.nuvio.app.features.streams.StreamItem
@@ -1320,6 +1321,12 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "subtitleAutoSyncReload" -> loadSubtitleAutoSyncCues(force = true)
         "subtitleCarouselOpen" -> openSubtitleSyncCarousel(pause = value.toInt() == 0)
         "subtitleCarouselClose" -> closeSubtitleSyncCarousel()
+        "playbackClearCache" -> {
+            clearStreamCachesAfterFailure()
+            NuvioToastController.show("Cache de streams borrada. Vuelve a elegir el video.")
+            requestBack()
+        }
+        "subtitleCarouselSeek" -> seekSubtitleSyncCarousel(value.toLong())
         "subtitleAutoSyncCue" -> {
             val cue = playerControlsNearestSubtitleCues().getOrNull(value.toInt()) ?: return true
             applySubtitleAutoSyncCue(cue)

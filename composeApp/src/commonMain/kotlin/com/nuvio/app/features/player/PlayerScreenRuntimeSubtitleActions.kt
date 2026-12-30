@@ -5,6 +5,7 @@ import com.nuvio.app.core.i18n.localizedSubtitleLinesLoadError
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.addons.httpRequestRaw
 import com.nuvio.app.features.autosync.AutomaticSubtitleSync
+import com.nuvio.app.features.autosync.SubtitleCharsetDetector
 import com.nuvio.app.features.fork.ForkSettingsRepository
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
 import com.nuvio.app.isDesktop
@@ -94,22 +95,33 @@ internal fun PlayerScreenRuntime.undoSubtitleDelay() {
     applyActiveSubtitleDelay()
 }
 
+/** Como isLocalSubtitleUri, pero también reconoce rutas de Windows (C:\\...) y de red (\\\\servidor\\...). */
+private fun String.isLocalSubtitleFilePath(): Boolean =
+    isLocalSubtitleUri() || Regex("^[A-Za-z]:[\\\\/]").containsMatchIn(trim()) || trim().startsWith("\\\\")
+
 internal fun PlayerScreenRuntime.loadSubtitleAutoSyncCues(force: Boolean = false) {
     val subtitle = selectedAddonSubtitle ?: return
     if (!force && subtitleAutoSyncState.cues.isNotEmpty()) return
     // Offline: the cue download would only hang, so skip it and leave the state as is.
-    if (isNetworkOffline()) return
+    val isLocalFile = subtitle.url.isLocalSubtitleFilePath()
+    if (!isLocalFile && isNetworkOffline()) return
     val headers = sanitizePlaybackHeaders(
         externalSubtitles.firstOrNull { it.url == subtitle.url }?.headers ?: activeSourceHeaders,
     )
     subtitleAutoSyncState = subtitleAutoSyncState.copy(isLoading = true, errorMessage = null)
     scope.launch {
         val result = runCatching {
-            val body = AutomaticSubtitleSync.downloadSubtitleBody(
-                url = subtitle.url,
-                headers = headers,
-                languageHint = subtitle.language,
-            )
+            val body = if (isLocalFile) {
+                // Archivo local (.ass/.srt cargado a mano): se lee del disco, no por HTTP.
+                val bytes = readLocalSubtitleBytes(subtitle.url) ?: error("no se pudo leer el archivo de subtítulos")
+                SubtitleCharsetDetector.decode(bytes, languageHint = subtitle.language)
+            } else {
+                AutomaticSubtitleSync.downloadSubtitleBody(
+                    url = subtitle.url,
+                    headers = headers,
+                    languageHint = subtitle.language,
+                )
+            }
             fixSubtitleSyncCuesForDisplay(PlayerSubtitleCueParser.parse(body, subtitle.url))
         }
         result.fold(
