@@ -121,6 +121,20 @@ const subtitleDelayUndo = document.getElementById("subtitleDelayUndo");
 const autoSyncLabel = document.getElementById("autoSyncLabel");
 const autoSyncReload = document.getElementById("autoSyncReload");
 const autoSyncCapture = document.getElementById("autoSyncCapture");
+const autoSyncCarousel = document.getElementById("autoSyncCarousel");
+const syncCarouselModal = document.getElementById("syncCarouselModal");
+const syncCarouselTitle = document.getElementById("syncCarouselTitle");
+const syncCarouselDelay = document.getElementById("syncCarouselDelay");
+const syncCarouselFollow = document.getElementById("syncCarouselFollow");
+const syncCarouselClose = document.getElementById("syncCarouselClose");
+const syncCarouselStatus = document.getElementById("syncCarouselStatus");
+const syncCarouselTrack = document.getElementById("syncCarouselTrack");
+const syncCarouselPosition = document.getElementById("syncCarouselPosition");
+const syncCarouselStrip = document.getElementById("syncCarouselStrip");
+const syncCarouselSpan = document.getElementById("syncCarouselSpan");
+const syncCarouselVerdict = document.getElementById("syncCarouselVerdict");
+const syncCarouselFine = document.getElementById("syncCarouselFine");
+const syncCarouselAlign = document.getElementById("syncCarouselAlign");
 const autoSyncStatus = document.getElementById("autoSyncStatus");
 const autoSyncCueList = document.getElementById("autoSyncCueList");
 const fontSizeLabel = document.getElementById("fontSizeLabel");
@@ -403,6 +417,8 @@ let state = {
   hasSelectedAddonSubtitle: false,
   subtitleAutoSyncCapturedPositionMs: -1,
   subtitleAutoSyncCues: [],
+  subtitleCarouselCues: [],
+  subtitleBaseDelayMs: 0,
   subtitleAutoSyncIsLoading: false,
   subtitleAutoSyncErrorMessage: "",
   subtitleStyle: {
@@ -1087,6 +1103,7 @@ const rangePositionMs = () => {
 const modalByName = {
   audio: audioModal,
   subtitles: subtitleModal,
+  syncCarousel: syncCarouselModal,
   speed: speedModal,
   sources: sourceModal,
   episodes: episodesModal,
@@ -1147,6 +1164,7 @@ const closePlayerModal = (notifyDismiss = false, animated = true) => {
   if (notifyDismiss && closingModal === "p2pConsent") {
     send("cancelP2pForPlayerControls", 0);
   }
+  if (closingModal === "syncCarousel") send("subtitleCarouselClose", 0);
   if (closingModal === "episodes") onEpisodesModalClosed();
   if (closingModal === "party") onPartyModalClosed();
   renderChrome();
@@ -1588,6 +1606,7 @@ const renderAutoSyncCues = () => {
   autoSyncCueList.textContent = "";
   autoSyncReload.disabled = !state.hasSelectedAddonSubtitle;
   autoSyncCapture.disabled = !state.hasSelectedAddonSubtitle;
+  autoSyncCarousel.disabled = !state.hasSelectedAddonSubtitle;
   const cues = normalizeItems(state.subtitleAutoSyncCues);
   const capturedPositionMs = Number(state.subtitleAutoSyncCapturedPositionMs);
   const hasCapturedPosition = typeof state.subtitleAutoSyncCapturedPositionMs === "number" &&
@@ -1669,6 +1688,236 @@ const renderAutoSyncCues = () => {
   }
 };
 
+// ---- Sync carousel -------------------------------------------------------------------------
+// Pause on a frame, pick the subtitle line that belongs to it and align that line to the frame.
+// Lines arrive once as [startMs, endMs, text]; the position and delay come from the live state.
+const SUBTITLE_DELAY_LIMIT_MS = 600000;
+const CAROUSEL_STRIP_HALF_WINDOW_MS = 8000;
+const CAROUSEL_FINE_STEPS = [-1000, -100, -10, 10, 100, 1000];
+let carouselIndex = 0;
+let carouselFollow = true;
+
+const carouselCues = () => Array.isArray(state.subtitleCarouselCues) ? state.subtitleCarouselCues : [];
+
+// Delay really applied to the player: AutoSync's own delay plus the manual one.
+const carouselAppliedDelayMs = () =>
+  (Number(state.subtitleDelayMs) || 0) + (Number(state.subtitleBaseDelayMs) || 0);
+
+// Index of the line shown at [videoMs] under [delayMs]: the active one, or the closest to it.
+const carouselCueIndexAt = (cues, videoMs, delayMs) => {
+  if (cues.length === 0) return -1;
+  const time = videoMs - delayMs;
+  let low = 0;
+  let high = cues.length - 1;
+  let last = -1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (cues[mid][0] <= time) {
+      last = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  if (last < 0) return 0;
+  if (time <= cues[last][1] || last === cues.length - 1) return last;
+  const gapBefore = time - cues[last][1];
+  const gapAfter = cues[last + 1][0] - time;
+  return gapAfter < gapBefore ? last + 1 : last;
+};
+
+// Manual delay that puts the start of [cue] on the frame at [videoMs].
+const carouselAlignDelayMs = (cue, videoMs, baseDelayMs) =>
+  Math.max(-SUBTITLE_DELAY_LIMIT_MS, Math.min(SUBTITLE_DELAY_LIMIT_MS, Math.round(videoMs - cue[0] - baseDelayMs)));
+
+const formatCarouselTime = ms => {
+  const total = Math.max(0, Math.round(Number(ms) || 0));
+  const minutes = Math.floor(total / 60000);
+  const seconds = Math.floor((total % 60000) / 1000);
+  const millis = total % 1000;
+  return `${minutes}:${String(seconds).padStart(2, "0")}.${String(millis).padStart(3, "0")}`;
+};
+
+const formatCarouselGap = ms => `${(Math.abs(ms) / 1000).toFixed(2)}s`;
+
+// Where the selected line sits relative to the frame once its delay is applied.
+const carouselVerdict = (cue, videoMs, delayMs) => {
+  const start = cue[0] + delayMs;
+  const end = cue[1] + delayMs;
+  if (videoMs < start) return { onFrame: false, text: `Line starts ${formatCarouselGap(start - videoMs)} after the frame` };
+  if (videoMs > end) return { onFrame: false, text: `Line ended ${formatCarouselGap(videoMs - end)} before the frame` };
+  return { onFrame: true, text: "On frame now" };
+};
+
+const moveCarousel = steps => {
+  const cues = carouselCues();
+  if (cues.length === 0) return;
+  carouselFollow = false;
+  carouselIndex = Math.max(0, Math.min(cues.length - 1, carouselIndex + steps));
+  renderSyncCarousel();
+};
+
+const alignCarouselLine = () => {
+  const cues = carouselCues();
+  const cue = cues[carouselIndex];
+  if (!cue) return;
+  const videoMs = Math.max(0, Number(state.positionMs) || 0);
+  send("subtitleDelaySet", carouselAlignDelayMs(cue, videoMs, Number(state.subtitleBaseDelayMs) || 0));
+};
+
+const nudgeCarouselDelay = deltaMs => send("subtitleDelayDelta", deltaMs);
+
+const buildCarouselFineButtons = () => {
+  if (syncCarouselFine.childElementCount > 0) return;
+  CAROUSEL_FINE_STEPS.forEach(step => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "panel-button";
+    const magnitude = Math.abs(step);
+    button.textContent = `${step < 0 ? "-" : "+"}${magnitude >= 1000 ? `${magnitude / 1000}s` : `${magnitude}ms`}`;
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      nudgeCarouselDelay(step);
+    });
+    syncCarouselFine.appendChild(button);
+  });
+};
+
+const renderSyncCarousel = () => {
+  buildCarouselFineButtons();
+  syncCarouselTitle.textContent = state.syncCarouselLabel || "Sync carousel";
+  syncCarouselFollow.textContent = state.followFrameLabel || "Follow frame";
+  syncCarouselClose.textContent = state.closeLabel || "Close";
+  syncCarouselAlign.textContent = state.alignLineLabel || "Align line to frame";
+  const cues = carouselCues();
+  const delayMs = carouselAppliedDelayMs();
+  const videoMs = Math.max(0, Number(state.positionMs) || 0);
+  const baseDelayMs = Number(state.subtitleBaseDelayMs) || 0;
+  syncCarouselDelay.textContent = `Frame ${formatCarouselTime(videoMs)} \u00b7 Delay ${formatDelay(state.subtitleDelayMs)}` +
+    (baseDelayMs !== 0 ? ` (+ auto ${formatDelay(baseDelayMs)})` : "");
+
+  if (cues.length === 0) {
+    syncCarouselStatus.textContent = state.subtitleAutoSyncIsLoading
+      ? (state.loadingSubtitleLinesLabel || "Loading subtitle lines...")
+      : (state.subtitleAutoSyncErrorMessage ||
+        (state.hasSelectedAddonSubtitle
+          ? (state.noSubtitleLinesFoundLabel || "No subtitle lines found")
+          : (state.selectAddonSubtitleFirstLabel || "Select an addon subtitle first")));
+    syncCarouselTrack.textContent = "";
+    syncCarouselPosition.textContent = "";
+    syncCarouselVerdict.textContent = "";
+    syncCarouselVerdict.classList.remove("is-on-frame");
+    syncCarouselStrip.classList.remove("is-on-frame");
+    syncCarouselSpan.style.width = "0";
+    syncCarouselAlign.disabled = true;
+    syncCarouselFollow.disabled = true;
+    return;
+  }
+  syncCarouselStatus.textContent = "";
+  syncCarouselAlign.disabled = false;
+  syncCarouselFollow.disabled = carouselFollow;
+
+  if (carouselFollow) carouselIndex = carouselCueIndexAt(cues, videoMs, delayMs);
+  carouselIndex = Math.max(0, Math.min(cues.length - 1, carouselIndex));
+
+  syncCarouselTrack.textContent = "";
+  for (let offset = -2; offset <= 2; offset += 1) {
+    const index = carouselIndex + offset;
+    const cue = cues[index];
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "sync-card";
+    if (offset === 0) card.classList.add("is-center");
+    else if (Math.abs(offset) === 1) card.classList.add("is-near");
+    else card.classList.add("is-far");
+    if (!cue) {
+      card.classList.add("is-empty");
+      card.disabled = true;
+      syncCarouselTrack.appendChild(card);
+      continue;
+    }
+    const time = document.createElement("span");
+    time.className = "sync-card-time";
+    time.textContent = formatCarouselTime(cue[0] + delayMs);
+    const text = document.createElement("span");
+    text.className = "sync-card-text";
+    text.dir = "auto";
+    text.textContent = cue[2] || "";
+    card.appendChild(time);
+    card.appendChild(text);
+    if (offset !== 0) {
+      card.addEventListener("click", event => {
+        event.stopPropagation();
+        moveCarousel(offset);
+      });
+    }
+    syncCarouselTrack.appendChild(card);
+  }
+  syncCarouselPosition.textContent = `${carouselIndex + 1} / ${cues.length}`;
+
+  const cue = cues[carouselIndex];
+  const verdict = carouselVerdict(cue, videoMs, delayMs);
+  syncCarouselVerdict.textContent = verdict.text;
+  syncCarouselVerdict.classList.toggle("is-on-frame", verdict.onFrame);
+  syncCarouselStrip.classList.toggle("is-on-frame", verdict.onFrame);
+  // Strip: the frame is the fixed centre line and the selected line slides under it.
+  const windowStart = videoMs - CAROUSEL_STRIP_HALF_WINDOW_MS;
+  const windowSize = CAROUSEL_STRIP_HALF_WINDOW_MS * 2;
+  const left = Math.max(0, Math.min(100, ((cue[0] + delayMs - windowStart) / windowSize) * 100));
+  const right = Math.max(0, Math.min(100, ((cue[1] + delayMs - windowStart) / windowSize) * 100));
+  syncCarouselSpan.style.left = `${left}%`;
+  syncCarouselSpan.style.width = `${Math.max(right - left, left === right ? 0 : 0.6)}%`;
+  const nextDelay = carouselAlignDelayMs(cue, videoMs, baseDelayMs);
+  syncCarouselAlign.title = `Delay ${formatDelay(state.subtitleDelayMs)} -> ${formatDelay(nextDelay)}`;
+};
+
+const openSyncCarousel = () => {
+  carouselFollow = true;
+  send("subtitleCarouselOpen", 0);
+  openPlayerModal("syncCarousel");
+};
+
+const handleCarouselKey = event => {
+  switch (event.code) {
+    case "ArrowLeft": moveCarousel(-1); break;
+    case "ArrowRight": moveCarousel(1); break;
+    case "PageUp": moveCarousel(-10); break;
+    case "PageDown": moveCarousel(10); break;
+    case "Home": carouselFollow = false; carouselIndex = 0; renderSyncCarousel(); break;
+    case "End": carouselFollow = false; carouselIndex = Math.max(0, carouselCues().length - 1); renderSyncCarousel(); break;
+    case "ArrowUp": nudgeCarouselDelay(event.shiftKey ? 10 : 100); break;
+    case "ArrowDown": nudgeCarouselDelay(event.shiftKey ? -10 : -100); break;
+    case "Enter":
+    case "NumpadEnter": alignCarouselLine(); break;
+    default: return false;
+  }
+  event.preventDefault();
+  return true;
+};
+
+autoSyncCarousel.addEventListener("click", event => {
+  event.stopPropagation();
+  openSyncCarousel();
+});
+syncCarouselClose.addEventListener("click", event => {
+  event.stopPropagation();
+  closePlayerModal(true);
+});
+syncCarouselFollow.addEventListener("click", event => {
+  event.stopPropagation();
+  carouselFollow = true;
+  renderSyncCarousel();
+});
+syncCarouselAlign.addEventListener("click", event => {
+  event.stopPropagation();
+  alignCarouselLine();
+});
+syncCarouselTrack.addEventListener("wheel", event => {
+  if (activeModal !== "syncCarousel") return;
+  event.preventDefault();
+  moveCarousel(event.deltaY > 0 ? 1 : -1);
+}, { passive: false });
+
 const renderSubtitleStylePanel = () => {
   const style = state.subtitleStyle || {};
   const pendingOption = pendingSubtitleOptionId && pendingSubtitleOptionId !== String(state.selectedSubtitleOptionId || "")
@@ -1695,6 +1944,7 @@ const renderSubtitleStylePanel = () => {
   autoSyncLabel.textContent = state.autoSyncLabel || "Auto Sync";
   autoSyncReload.textContent = state.reloadSmallLabel || "Reload";
   autoSyncCapture.textContent = state.captureLineLabel || "Capture";
+  autoSyncCarousel.textContent = state.syncCarouselLabel || "Carousel";
   customSubtitleStyleSection.hidden = !showCustomStyleToggle;
   customSubtitleStyleLabel.textContent = state.customSubtitleStyleLabel || "Customize ASS/SSA styling";
   customSubtitleStyleToggle.textContent = customStylingEnabled
@@ -2651,6 +2901,7 @@ const renderChapterMarks = () => {
 const renderActiveModal = (modalOpened = false) => {
   if (activeModal === "audio") renderAudioTrackList();
   if (activeModal === "subtitles") renderSubtitleModal();
+  if (activeModal === "syncCarousel") renderSyncCarousel();
   if (activeModal === "speed") renderSpeedOptionList();
   if (activeModal === "sources") renderSourceModal(modalOpened);
   if (activeModal === "episodes") renderEpisodesModal(modalOpened);
@@ -4581,6 +4832,10 @@ document.addEventListener("keydown", event => {
     return;
   }
   if (playbackErrorText()) return;
+  if (activeModal === "syncCarousel" && !event.metaKey && !event.ctrlKey && !event.altKey &&
+      !isTextEntryTarget(event.target) && handleCarouselKey(event)) {
+    return;
+  }
   const isMacFullscreenShortcut = event.code === "KeyF" && event.metaKey && event.ctrlKey && !event.altKey;
   const isPlainKeyF = event.code === "KeyF" && !event.metaKey && !event.ctrlKey && !event.altKey;
   if (event.code === "F11" || isMacFullscreenShortcut || (isPlainKeyF && !isTextEntryTarget(event.target))) {

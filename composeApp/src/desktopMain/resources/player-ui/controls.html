@@ -447,6 +447,7 @@
                     <div class="style-control-row">
                       <button class="panel-button" id="autoSyncReload" type="button">Reload</button>
                       <button class="panel-button" id="autoSyncCapture" type="button">Capture</button>
+                      <button class="panel-button" id="autoSyncCarousel" type="button">Carousel</button>
                     </div>
                     <div class="stream-subtitle" id="autoSyncStatus"></div>
                     <div id="autoSyncCueList"></div>
@@ -460,6 +461,29 @@
           </div>
         </div>
         <div class="subtitle-sync-status" id="subtitleSyncStatus" hidden></div>
+      </section>
+      <section class="modal-layer sync-carousel-modal" id="syncCarouselModal" aria-label="Sync carousel" hidden>
+        <div class="track-panel sync-carousel-panel">
+          <div class="sync-carousel-head">
+            <div class="sync-carousel-title" id="syncCarouselTitle">Sync carousel</div>
+            <div class="sync-carousel-delay" id="syncCarouselDelay"></div>
+            <button class="panel-button" id="syncCarouselFollow" type="button">Follow frame</button>
+            <button class="panel-button" id="syncCarouselClose" type="button">Close</button>
+          </div>
+          <div class="sync-carousel-status" id="syncCarouselStatus"></div>
+          <div class="sync-carousel-track" id="syncCarouselTrack"></div>
+          <div class="sync-carousel-position" id="syncCarouselPosition"></div>
+          <div class="sync-carousel-strip" id="syncCarouselStrip">
+            <div class="sync-carousel-span" id="syncCarouselSpan"></div>
+            <div class="sync-carousel-playhead"></div>
+          </div>
+          <div class="sync-carousel-verdict" id="syncCarouselVerdict"></div>
+          <div class="sync-carousel-actions">
+            <div class="sync-carousel-fine" id="syncCarouselFine"></div>
+            <button class="panel-button sync-carousel-align" id="syncCarouselAlign" type="button">Align line to frame</button>
+          </div>
+          <div class="sync-carousel-hint" id="syncCarouselHint">Left/Right: pick line &middot; Enter: align &middot; Up/Down: &plusmn;0.1s (Shift: &plusmn;0.01s) &middot; Wheel: scroll lines</div>
+        </div>
       </section>
       <section class="modal-layer player-side-modal" id="sourceModal" aria-label="Sources" hidden>
         <div class="track-panel player-side-panel">

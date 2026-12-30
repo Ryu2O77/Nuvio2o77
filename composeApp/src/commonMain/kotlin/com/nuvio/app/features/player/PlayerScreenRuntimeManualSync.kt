@@ -51,6 +51,54 @@ internal fun nearestSubtitleSyncCues(
         .take(limit)
 }
 
+/** Longest line text sent to the carousel; sync only needs enough to recognise the line. */
+private const val SUBTITLE_CAROUSEL_MAX_TEXT_LENGTH = 220
+
+/** Upper bound on lines sent to the desktop UI so the controls state stays small. */
+private const val SUBTITLE_CAROUSEL_MAX_CUES = 6_000
+
+/** All lines in time order with their text collapsed to one line, ready for the carousel. */
+internal fun subtitleCarouselCues(cues: List<SubtitleSyncCue>): List<PlayerControlSubtitleCarouselCue> =
+    cues.asSequence()
+        .sortedBy { it.startTimeMs }
+        .take(SUBTITLE_CAROUSEL_MAX_CUES)
+        .map { cue ->
+            PlayerControlSubtitleCarouselCue(
+                startMs = cue.startTimeMs,
+                endMs = cue.endTimeMs,
+                text = cue.text
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+                    .take(SUBTITLE_CAROUSEL_MAX_TEXT_LENGTH),
+            )
+        }
+        .toList()
+
+/**
+ * Opens the sync carousel: pauses playback on the frame the user wants to match and makes sure
+ * the subtitle lines are loaded. Closing it resumes playback only if this call paused it.
+ */
+internal fun PlayerScreenRuntime.openSubtitleSyncCarousel() {
+    val isPlaying = playbackSnapshot.isPlaying && !playbackSnapshot.isLoading
+    if (isPlaying && !isPartyControlLocked) {
+        val positionMs = currentPlaybackPositionMs()
+        shouldPlay = false
+        playerController?.pause()
+        publishPartyPlayback(positionMs = positionMs)
+        subtitleCarouselResumeAfterClose = true
+    }
+    loadSubtitleAutoSyncCues()
+}
+
+internal fun PlayerScreenRuntime.closeSubtitleSyncCarousel() {
+    if (!subtitleCarouselResumeAfterClose) return
+    subtitleCarouselResumeAfterClose = false
+    if (isPartyControlLocked) return
+    shouldPlay = true
+    playerController?.play()
+    publishPartyPlayback(positionMs = currentPlaybackPositionMs())
+}
+
 internal fun formatSubtitleDelay(delayMs: Int): String {
     val sign = if (delayMs >= 0) "+" else "-"
     val absoluteMs = abs(delayMs)

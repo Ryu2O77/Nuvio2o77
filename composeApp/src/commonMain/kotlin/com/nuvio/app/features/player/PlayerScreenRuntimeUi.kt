@@ -249,6 +249,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     val playerControlAddonSubtitles = buildPlayerControlAddonSubtitleItems()
     val playerControlSubtitleSelection = buildPlayerControlSubtitleSelection()
     val playerControlAutoSyncCues = buildPlayerControlSubtitleCueItems()
+    val playerControlCarouselCues = androidx.compose.runtime.remember(subtitleAutoSyncState.cues) {
+        subtitleCarouselCues(subtitleAutoSyncState.cues)
+    }
     val themeColors = MaterialTheme.nuvio.colors
     val selectedEpisodeLabel = episodeStreamsPanelState.selectedEpisode?.let { selected ->
         val selectedCode = selected.playerControlsEpisodeCode()
@@ -533,6 +536,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         subtitleAutoSyncCues = playerControlAutoSyncCues,
         subtitleAutoSyncIsLoading = subtitleAutoSyncState.isLoading,
         subtitleAutoSyncErrorMessage = subtitleAutoSyncState.errorMessage.orEmpty(),
+        subtitleCarouselCues = playerControlCarouselCues,
+        subtitleBaseDelayMs = activeSubtitleAutoSyncBaseDelayMs,
         closeModalsToken = playerControlsCloseModalsToken,
         submitIntroSuccessToken = playerControlsSubmitIntroSuccessToken,
         notificationMessage = playerNotificationMessage,
@@ -1313,6 +1318,8 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "subtitleDelayUndo" -> undoSubtitleDelay()
         "subtitleAutoSyncCapture" -> captureSubtitleAutoSyncTime()
         "subtitleAutoSyncReload" -> loadSubtitleAutoSyncCues(force = true)
+        "subtitleCarouselOpen" -> openSubtitleSyncCarousel()
+        "subtitleCarouselClose" -> closeSubtitleSyncCarousel()
         "subtitleAutoSyncCue" -> {
             val cue = playerControlsNearestSubtitleCues().getOrNull(value.toInt()) ?: return true
             applySubtitleAutoSyncCue(cue)

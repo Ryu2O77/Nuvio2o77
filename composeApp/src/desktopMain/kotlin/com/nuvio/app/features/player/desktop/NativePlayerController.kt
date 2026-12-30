@@ -11,6 +11,7 @@ import com.nuvio.app.features.player.PlayerControlFilterItem
 import com.nuvio.app.features.player.PlayerControlPartyState
 import com.nuvio.app.features.player.PlayerControlSeasonItem
 import com.nuvio.app.features.player.PlayerControlSourceItem
+import com.nuvio.app.features.player.PlayerControlSubtitleCarouselCue
 import com.nuvio.app.features.player.PlayerControlSubtitleCueItem
 import com.nuvio.app.features.player.PlayerControlSubtitleLanguageItem
 import com.nuvio.app.features.player.PlayerControlSubtitleOptionItem
@@ -2154,6 +2155,10 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         append(',')
         appendJsonField("subtitleAutoSyncErrorMessage", subtitleAutoSyncErrorMessage)
         append(',')
+        appendJsonArrayField("subtitleCarouselCues", subtitleCarouselCues) { appendSubtitleCarouselCueJson(it) }
+        append(',')
+        appendJsonField("subtitleBaseDelayMs", subtitleBaseDelayMs)
+        append(',')
         appendJsonField("subtitleStyle", subtitleStyle)
         append(',')
         appendJsonField("subtitleOverlayText", subtitleOverlayText)
@@ -2433,6 +2438,13 @@ private fun StringBuilder.appendSubtitleOptionItemJson(item: PlayerControlSubtit
     append(',')
     appendJsonField("isExperimentalDownload", item.isExperimentalDownload)
     append('}')
+}
+
+private fun StringBuilder.appendSubtitleCarouselCueJson(item: PlayerControlSubtitleCarouselCue) {
+    append('[')
+    append(item.startMs).append(',').append(item.endMs).append(',')
+    append(item.text.toJsonString())
+    append(']')
 }
 
 private fun StringBuilder.appendSubtitleCueItemJson(item: PlayerControlSubtitleCueItem) {

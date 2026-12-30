@@ -389,6 +389,8 @@ internal class PlayerScreenRuntime(
     var subtitleDelayUndoMs by mutableStateOf<Int?>(null)
     /** The last capture paused playback, so applying a line can resume it. */
     var subtitleAutoSyncResumeAfterApply by mutableStateOf(false)
+    /** Opening the sync carousel paused playback, so closing it should resume. */
+    var subtitleCarouselResumeAfterClose by mutableStateOf(false)
     var subtitleFontImportToken by mutableStateOf(0)
     var subtitleFontsRevision by mutableStateOf(0)
     var subtitleFontImportFailed by mutableStateOf(false)

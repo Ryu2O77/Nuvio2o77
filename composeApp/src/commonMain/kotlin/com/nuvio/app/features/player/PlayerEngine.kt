@@ -339,6 +339,10 @@ data class PlayerControlsState(
     val subtitleAutoSyncCues: List<PlayerControlSubtitleCueItem> = emptyList(),
     val subtitleAutoSyncIsLoading: Boolean = false,
     val subtitleAutoSyncErrorMessage: String = "",
+    /** Every line of the selected addon subtitle, in time order, for the desktop sync carousel. */
+    val subtitleCarouselCues: List<PlayerControlSubtitleCarouselCue> = emptyList(),
+    /** AutoSync's own delay under the manual one, so the carousel can show the delay really applied. */
+    val subtitleBaseDelayMs: Int = 0,
     val closeModalsToken: Long = 0L,
     val submitIntroContentKey: String = "",
     val submitIntroSuccessToken: Long = 0L,
@@ -442,6 +446,12 @@ data class PlayerControlSubtitleOptionItem(
     /** "addon" para subtítulos online y "embedded" para pistas integradas (experimental). */
     val downloadKind: String = "",
     val isExperimentalDownload: Boolean = false,
+)
+
+data class PlayerControlSubtitleCarouselCue(
+    val startMs: Long = 0L,
+    val endMs: Long = 0L,
+    val text: String = "",
 )
 
 data class PlayerControlSubtitleCueItem(
