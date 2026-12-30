@@ -142,6 +142,7 @@ const syncCarouselMatches = document.getElementById("syncCarouselMatches");
 const syncCarouselLive = document.getElementById("syncCarouselLive");
 const syncCarouselOpacity = document.getElementById("syncCarouselOpacity");
 const syncCarouselAlign = document.getElementById("syncCarouselAlign");
+const syncCarouselHint = document.getElementById("syncCarouselHint");
 const syncCarouselGoto = document.getElementById("syncCarouselGoto");
 const autoSyncStatus = document.getElementById("autoSyncStatus");
 const autoSyncCueList = document.getElementById("autoSyncCueList");
@@ -2058,6 +2059,7 @@ const startCarouselTick = () => {
 };
 
 const openSyncCarousel = () => {
+  setCarouselKeys(true);
   carouselFollow = true;
   carouselLastKey = "";
   // Live keeps the video playing; otherwise the player pauses on the frame to match.
@@ -2079,6 +2081,33 @@ const setCarouselLive = live => {
   }
   carouselLastKey = "";
   renderSyncCarousel();
+};
+
+let carouselKeysActive = true;
+const CAROUSEL_HINT_KEYS = "Left/Right: pick line \u00b7 Enter: align (Live: reaction time is compensated) \u00b7 G: go to line \u00b7 Up/Down: \u00b10.1s (Shift: \u00b10.01s) \u00b7 Wheel: scroll lines";
+const CAROUSEL_HINT_PLAYER = "Player keys active: Left/Right seek the video, Space plays/pauses. Click the panel to use the carousel keys again.";
+const setCarouselKeys = active => {
+  if (carouselKeysActive === active) return;
+  carouselKeysActive = active;
+  syncCarouselModal.classList.toggle("keys-released", !active);
+  syncCarouselHint.textContent = active ? CAROUSEL_HINT_KEYS : CAROUSEL_HINT_PLAYER;
+  if (!active && document.activeElement && document.activeElement !== document.body) {
+    document.activeElement.blur();
+    focusShortcutRoot();
+  }
+};
+
+// With the keys released the carousel stays open, so the player's own shortcuts are done here:
+// the open modal would otherwise treat the arrows as menu navigation.
+const handlePlayerKeyWhileCarousel = event => {
+  switch (event.code) {
+    case "ArrowLeft": showCommandToast("seekBack"); send("seekBack", 0); break;
+    case "ArrowRight": showCommandToast("seekForward"); send("seekForward", 0); break;
+    case "Space": requestPlaybackState("setPlaybackState", true); break;
+    default: return false;
+  }
+  event.preventDefault();
+  return true;
 };
 
 const handleCarouselKey = event => {
@@ -3911,14 +3940,12 @@ const clearPressedButton = () => {
   pressedButton = null;
 };
 
-// A click anywhere outside the carousel panel closes it and gives the normal controls back.
-// The click that closes it is swallowed so it does not also pause the video.
+// A click outside the carousel panel keeps it open but hands the keyboard back to the player
+// (arrows seek, Space plays/pauses). A click inside the panel takes the keys again.
 document.addEventListener("pointerdown", event => {
   if (activeModal !== "syncCarousel" || event.button !== 0) return;
-  if (event.target instanceof Element && event.target.closest(".sync-carousel-panel")) return;
-  suppressNextRootClick = true;
-  window.setTimeout(clearSuppressNextRootClick, 400);
-  closePlayerModal(true);
+  const inside = event.target instanceof Element && event.target.closest(".sync-carousel-panel");
+  setCarouselKeys(Boolean(inside));
 }, true);
 
 document.addEventListener("pointerdown", event => {
@@ -5099,7 +5126,7 @@ document.addEventListener("keydown", event => {
   if (playbackErrorText()) return;
   if (activeModal === "syncCarousel" && !event.metaKey && !event.ctrlKey && !event.altKey &&
       !isTextEntryTarget(event.target) && !(event.target.matches && event.target.matches('input[type="range"]')) &&
-      handleCarouselKey(event)) {
+      (carouselKeysActive ? handleCarouselKey(event) : handlePlayerKeyWhileCarousel(event))) {
     return;
   }
   const isMacFullscreenShortcut = event.code === "KeyF" && event.metaKey && event.ctrlKey && !event.altKey;

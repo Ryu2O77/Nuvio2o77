@@ -4438,3 +4438,9 @@ svg {
   background: rgba(255, 214, 10, .85);
   color: #111;
 }
+
+/* Keys handed back to the player: the carousel stays open but looks less "focused". */
+.sync-carousel-modal.keys-released .sync-carousel-panel {
+  box-shadow: none;
+  opacity: .92;
+}
