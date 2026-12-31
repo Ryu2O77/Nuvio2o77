@@ -32,4 +32,8 @@
     <string name="fork_muxed_no_source">Este stream no tiene enlace para leer el archivo</string>
     <string name="fork_muxed_debrid_unavailable">El debrid no entregó el enlace todavía (torrent no listo o sin caché)</string>
     <string name="fork_muxed_unreadable">No se pudo leer el archivo (formato o servidor sin soporte)</string>
+    <string name="fork_carousel_undo">Deshacer</string>
+    <string name="fork_carousel_undo_hint">Volver al retraso de subtítulos anterior</string>
+    <string name="fork_carousel_reset">Restablecer a 0</string>
+    <string name="fork_carousel_reset_hint">Dejar el retraso de subtítulos en 0</string>
 </resources>

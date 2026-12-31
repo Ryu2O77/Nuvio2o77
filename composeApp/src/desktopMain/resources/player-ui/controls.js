@@ -144,6 +144,8 @@ const syncCarouselOpacity = document.getElementById("syncCarouselOpacity");
 const syncCarouselAlign = document.getElementById("syncCarouselAlign");
 const syncCarouselHint = document.getElementById("syncCarouselHint");
 const syncCarouselGoto = document.getElementById("syncCarouselGoto");
+const syncCarouselUndo = document.getElementById("syncCarouselUndo");
+const syncCarouselReset = document.getElementById("syncCarouselReset");
 const autoSyncStatus = document.getElementById("autoSyncStatus");
 const autoSyncCueList = document.getElementById("autoSyncCueList");
 const fontSizeLabel = document.getElementById("fontSizeLabel");
@@ -1715,6 +1717,10 @@ const applyForkLabels = () => {
   setTextContent(syncCarouselOpacityLabel, T("carouselOpacity", "Opacity"));
   setTextContent(syncCarouselGoto, T("carouselGoto", "Go to this line"));
   setTextContent(syncCarouselAlign, T("carouselAlign", "Align line to frame"));
+  setTextContent(syncCarouselUndo, T("carouselUndo", "Undo"));
+  setTextContent(syncCarouselReset, T("carouselReset", "Reset to 0"));
+  syncCarouselUndo.title = T("carouselUndoHint", "Go back to the previous subtitle delay");
+  syncCarouselReset.title = T("carouselResetHint", "Set the subtitle delay back to 0");
   syncCarouselGoto.title = T("carouselGotoHint", "Jump the video to just before this line");
   syncCarouselSearch.placeholder = T("carouselSearchPlaceholder", "Search words...");
   syncCarouselSearch.setAttribute("aria-label", T("carouselSearchLabel", "Search words"));
@@ -1733,7 +1739,7 @@ const CAROUSEL_STRIP_HALF_WINDOW_MS = 8000;
 const CAROUSEL_FINE_STEPS = [-1000, -100, -10, 10, 100, 1000];
 // Aligning while playing happens after hearing the line, so take the reaction time off.
 const CAROUSEL_LIVE_REACTION_MS = 300;
-const CAROUSEL_LIVE_TICK_MS = 80;
+const CAROUSEL_LIVE_TICK_MS = 40;
 let carouselIndex = 0;
 let carouselFollow = true;
 let carouselLive = false;
@@ -1853,18 +1859,42 @@ const carouselStepMatch = (matches, from, direction) => {
   return matches[matches.length - 1];
 };
 
-// Playhead position in video time. In Live mode it is extrapolated between the (slower)
-// progress updates so the carousel moves smoothly.
+// Playhead position in video time. The player reports its position in coarse, late steps, so
+// between reports it is extrapolated with a clock whose offset only moves forward to the least
+// delayed report (and decays slowly): the strip glides instead of jumping back on every report,
+// and it lags the picture by the shortest transport delay instead of the average one.
+const CAROUSEL_CLOCK_DRIFT_PER_MS = 0.02;
+const CAROUSEL_STRIP_LEAD_MS = 60;
+let carouselClockOffset = null;
+let carouselClockAt = 0;
+let carouselClockSpeed = 1;
 const carouselVideoMs = () => {
   const reported = Math.max(0, Number(state.positionMs) || 0);
   const now = performance.now();
+  const playing = Boolean(state.isPlaying);
+  const speed = parseFloat(String(state.playbackSpeedLabel || "1")) || 1;
   if (reported !== carouselPosSeen) {
+    const previous = carouselPosSeen;
     carouselPosSeen = reported;
     carouselPosSeenAt = now;
+    const sample = reported - now * speed;
+    if (carouselClockOffset === null || !playing || speed !== carouselClockSpeed ||
+        reported < previous || Math.abs(sample - carouselClockOffset) > 1500) {
+      carouselClockOffset = sample;
+    } else {
+      const decayed = carouselClockOffset - (now - carouselClockAt) * CAROUSEL_CLOCK_DRIFT_PER_MS * speed;
+      carouselClockOffset = Math.max(sample, decayed);
+    }
+    carouselClockAt = now;
+    carouselClockSpeed = speed;
   }
-  if (!carouselLive || !state.isPlaying) return reported;
-  const speed = parseFloat(String(state.playbackSpeedLabel || "1")) || 1;
-  return reported + Math.min(now - carouselPosSeenAt, 1500) * speed;
+  if (!playing) {
+    carouselClockOffset = null;
+    return reported;
+  }
+  if (carouselClockOffset === null) return reported;
+  const estimate = now * speed + carouselClockOffset + CAROUSEL_STRIP_LEAD_MS;
+  return Math.max(reported, Math.min(estimate, reported + 1500 * speed));
 };
 
 const moveCarousel = steps => {
@@ -1890,7 +1920,7 @@ const alignCarouselLine = () => {
   const cue = cues[carouselIndex];
   if (!cue) return;
   let videoMs = carouselVideoMs();
-  if (carouselLive && state.isPlaying) videoMs -= CAROUSEL_LIVE_REACTION_MS;
+  if (state.isPlaying) videoMs -= CAROUSEL_LIVE_REACTION_MS;
   send("subtitleDelaySet", carouselAlignDelayMs(cue, Math.max(0, videoMs), Number(state.subtitleBaseDelayMs) || 0));
 };
 
@@ -1959,7 +1989,7 @@ const syncCarouselControls = () => {
 
 // Neighbouring lines drawn on the strip (dim blocks) around the selected one, so the delay can be
 // judged against the rhythm of the dialogue. The blocks are pooled: no DOM churn on each tick.
-const CAROUSEL_STRIP_MAX_CONTEXT = 60;
+const CAROUSEL_STRIP_MAX_CONTEXT = 80;
 const carouselStripPool = [];
 const renderCarouselStripContext = (cues, videoMs, delayMs) => {
   const windowStart = videoMs - CAROUSEL_STRIP_HALF_WINDOW_MS;
@@ -1979,7 +2009,7 @@ const renderCarouselStripContext = (cues, videoMs, delayMs) => {
     const start = cues[i][0] + delayMs;
     if (start > windowEnd) break;
     const end = cues[i][1] + delayMs;
-    if (end < windowStart || i === carouselIndex) continue;
+    if (end < windowStart) continue;
     let block = carouselStripPool[used];
     if (!block) {
       block = document.createElement("div");
@@ -1992,6 +2022,8 @@ const renderCarouselStripContext = (cues, videoMs, delayMs) => {
     block.style.left = `${left}%`;
     block.style.width = `${Math.max(right - left, 0.5)}%`;
     block.dataset.index = String(i);
+    block.classList.toggle("is-selected", i === carouselIndex);
+    block.classList.toggle("is-active", videoMs >= start && videoMs <= end);
     block.title = String(cues[i][2] || "");
     block.hidden = false;
     used++;
@@ -2009,15 +2041,9 @@ const renderSyncCarouselLive = (cues, videoMs, delayMs, baseDelayMs) => {
   syncCarouselVerdict.textContent = verdict.text;
   syncCarouselVerdict.classList.toggle("is-on-frame", verdict.onFrame);
   syncCarouselStrip.classList.toggle("is-on-frame", verdict.onFrame);
-  const windowStart = videoMs - CAROUSEL_STRIP_HALF_WINDOW_MS;
-  const windowSize = CAROUSEL_STRIP_HALF_WINDOW_MS * 2;
-  const left = Math.max(0, Math.min(100, ((cue[0] + delayMs - windowStart) / windowSize) * 100));
-  const right = Math.max(0, Math.min(100, ((cue[1] + delayMs - windowStart) / windowSize) * 100));
   renderCarouselStripContext(cues, videoMs, delayMs);
-  syncCarouselSpan.style.left = `${left}%`;
-  syncCarouselSpan.style.width = `${Math.max(right - left, left === right ? 0 : 0.6)}%`;
   let alignMs = videoMs;
-  if (carouselLive && state.isPlaying) alignMs -= CAROUSEL_LIVE_REACTION_MS;
+  if (state.isPlaying) alignMs -= CAROUSEL_LIVE_REACTION_MS;
   syncCarouselAlign.title = `${T("carouselDelay", "Delay")} ${formatDelay(state.subtitleDelayMs)} -> ${formatDelay(carouselAlignDelayMs(cue, Math.max(0, alignMs), baseDelayMs))}`;
 };
 
@@ -2054,6 +2080,8 @@ const renderSyncCarousel = () => {
   syncCarouselStatus.textContent = "";
   syncCarouselAlign.disabled = false;
   syncCarouselFollow.disabled = carouselFollow;
+  syncCarouselUndo.disabled = state.subtitleDelayCanUndo !== true;
+  syncCarouselReset.disabled = (Number(state.subtitleDelayMs) || 0) === 0;
 
   if (carouselFollow) carouselIndex = carouselCueIndexAt(cues, videoMs, delayMs);
   carouselIndex = Math.max(0, Math.min(cues.length - 1, carouselIndex));
@@ -2122,7 +2150,7 @@ const startCarouselTick = () => {
       stopCarouselTick();
       return;
     }
-    if (carouselLive && state.isPlaying) renderSyncCarousel();
+    if (state.isPlaying) renderSyncCarousel();
   }, CAROUSEL_LIVE_TICK_MS);
 };
 
@@ -2223,6 +2251,14 @@ syncCarouselStrip.addEventListener("click", event => {
   carouselIndex = Number(block.dataset.index) || 0;
   carouselLastKey = "";
   renderSyncCarousel();
+});
+syncCarouselUndo.addEventListener("click", event => {
+  event.stopPropagation();
+  if (state.subtitleDelayCanUndo === true) send("subtitleDelayUndo", 0);
+});
+syncCarouselReset.addEventListener("click", event => {
+  event.stopPropagation();
+  send("subtitleDelayReset", 0);
 });
 syncCarouselGoto.addEventListener("click", event => {
   event.stopPropagation();

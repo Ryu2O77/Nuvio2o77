@@ -4306,21 +4306,16 @@ svg {
   overflow: hidden;
 }
 
+/* Every line is the same size: only the colour tells which one is active or selected, so the
+   strip just slides and never jumps between close lines. */
 .sync-carousel-span {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 0;
-  width: 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, .35);
-  transition: left var(--motion-fast) ease, width var(--motion-fast) ease, background-color var(--motion-fast) ease;
+  display: none;
 }
 
 .sync-carousel-ctx {
   position: absolute;
-  top: 7px;
-  bottom: 7px;
+  top: 5px;
+  bottom: 5px;
   border-radius: 5px;
   background: rgba(255, 255, 255, .16);
   cursor: pointer;
@@ -4334,8 +4329,16 @@ svg {
   background: rgba(255, 255, 255, .34);
 }
 
-.sync-carousel-strip.is-on-frame .sync-carousel-span {
-  background: rgba(70, 200, 120, .75);
+.sync-carousel-ctx.is-active {
+  background: rgba(255, 255, 255, .38);
+}
+
+.sync-carousel-ctx.is-selected {
+  background: var(--theme-accent);
+}
+
+.sync-carousel-strip.is-on-frame .sync-carousel-ctx.is-selected {
+  background: rgba(70, 200, 120, .85);
 }
 
 .sync-carousel-playhead {
