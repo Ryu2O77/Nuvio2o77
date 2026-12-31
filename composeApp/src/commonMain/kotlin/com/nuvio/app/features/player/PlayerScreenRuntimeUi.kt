@@ -22,6 +22,10 @@ import nuvio.composeapp.generated.resources.fork_carousel_undo
 import nuvio.composeapp.generated.resources.fork_carousel_undo_hint
 import nuvio.composeapp.generated.resources.fork_carousel_reset
 import nuvio.composeapp.generated.resources.fork_carousel_reset_hint
+import nuvio.composeapp.generated.resources.fork_carousel_lead
+import nuvio.composeapp.generated.resources.fork_carousel_lead_hint
+import nuvio.composeapp.generated.resources.fork_carousel_lead_down
+import nuvio.composeapp.generated.resources.fork_carousel_lead_up
 import nuvio.composeapp.generated.resources.fork_carousel_open
 import nuvio.composeapp.generated.resources.fork_carousel_prev_match
 import nuvio.composeapp.generated.resources.fork_carousel_search_label
@@ -573,6 +577,10 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         subtitleBaseDelayMs = activeSubtitleAutoSyncBaseDelayMs,
         forkLabels = mapOf(
             "carouselOpen" to stringResource(Res.string.fork_carousel_open),
+            "carouselLead" to stringResource(Res.string.fork_carousel_lead),
+            "carouselLeadHint" to stringResource(Res.string.fork_carousel_lead_hint),
+            "carouselLeadDown" to stringResource(Res.string.fork_carousel_lead_down),
+            "carouselLeadUp" to stringResource(Res.string.fork_carousel_lead_up),
             "carouselUndo" to stringResource(Res.string.fork_carousel_undo),
             "carouselUndoHint" to stringResource(Res.string.fork_carousel_undo_hint),
             "carouselReset" to stringResource(Res.string.fork_carousel_reset),

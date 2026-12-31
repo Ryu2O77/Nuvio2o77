@@ -36,4 +36,8 @@
     <string name="fork_carousel_undo_hint">Volver al retraso de subtítulos anterior</string>
     <string name="fork_carousel_reset">Restablecer a 0</string>
     <string name="fork_carousel_reset_hint">Dejar el retraso de subtítulos en 0</string>
+    <string name="fork_carousel_lead">Adelanto de la línea de tiempo</string>
+    <string name="fork_carousel_lead_hint">Si la franja llega a una línea después de que aparece su subtítulo (videos pesados), súbelo. Si llega antes, bájalo.</string>
+    <string name="fork_carousel_lead_down">Menos adelanto</string>
+    <string name="fork_carousel_lead_up">Más adelanto</string>
 </resources>

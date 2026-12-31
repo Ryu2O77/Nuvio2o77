@@ -145,6 +145,11 @@ const syncCarouselAlign = document.getElementById("syncCarouselAlign");
 const syncCarouselHint = document.getElementById("syncCarouselHint");
 const syncCarouselGoto = document.getElementById("syncCarouselGoto");
 const syncCarouselUndo = document.getElementById("syncCarouselUndo");
+const syncCarouselLead = document.getElementById("syncCarouselLead");
+const syncCarouselLeadLabel = document.getElementById("syncCarouselLeadLabel");
+const syncCarouselLeadDown = document.getElementById("syncCarouselLeadDown");
+const syncCarouselLeadUp = document.getElementById("syncCarouselLeadUp");
+const syncCarouselLeadValue = document.getElementById("syncCarouselLeadValue");
 const syncCarouselReset = document.getElementById("syncCarouselReset");
 const autoSyncStatus = document.getElementById("autoSyncStatus");
 const autoSyncCueList = document.getElementById("autoSyncCueList");
@@ -1720,6 +1725,11 @@ const applyForkLabels = () => {
   setTextContent(syncCarouselUndo, T("carouselUndo", "Undo"));
   setTextContent(syncCarouselReset, T("carouselReset", "Reset to 0"));
   syncCarouselUndo.title = T("carouselUndoHint", "Go back to the previous subtitle delay");
+  setTextContent(syncCarouselLeadLabel, T("carouselLead", "Timeline lead"));
+  setTextContent(syncCarouselLeadValue, `${carouselLeadMs} ms`);
+  syncCarouselLead.title = T("carouselLeadHint", "If the strip reaches a line after its subtitle appears (heavy videos), raise it. If it is early, lower it.");
+  syncCarouselLeadDown.setAttribute("aria-label", T("carouselLeadDown", "Less lead"));
+  syncCarouselLeadUp.setAttribute("aria-label", T("carouselLeadUp", "More lead"));
   syncCarouselReset.title = T("carouselResetHint", "Set the subtitle delay back to 0");
   syncCarouselGoto.title = T("carouselGotoHint", "Jump the video to just before this line");
   syncCarouselSearch.placeholder = T("carouselSearchPlaceholder", "Search words...");
@@ -1745,6 +1755,12 @@ let carouselFollow = true;
 let carouselLive = false;
 let carouselQuery = "";
 let carouselOpacity = 100;
+const CAROUSEL_LEAD_DEFAULT_MS = 50;
+const CAROUSEL_LEAD_MAX_MS = 2000;
+const CAROUSEL_LEAD_STEP_MS = 50;
+// How far the strip runs ahead of the reported position. Heavy videos report the position later,
+// so this is adjustable (and remembered) instead of a fixed guess.
+let carouselLeadMs = CAROUSEL_LEAD_DEFAULT_MS;
 let carouselTickTimer = 0;
 let carouselLastKey = "";
 let carouselPosSeen = -1;
@@ -1769,6 +1785,12 @@ const carouselStorageSet = (key, value) => {
 };
 carouselLive = carouselStorageGet("nuvio.syncCarousel.live", "0") === "1";
 carouselOpacity = Math.max(15, Math.min(100, Number(carouselStorageGet("nuvio.syncCarousel.opacity", "100")) || 100));
+{
+  const storedLead = Number(carouselStorageGet("nuvio.syncCarousel.lead", String(CAROUSEL_LEAD_DEFAULT_MS)));
+  carouselLeadMs = Number.isFinite(storedLead)
+    ? Math.max(0, Math.min(CAROUSEL_LEAD_MAX_MS, Math.round(storedLead / CAROUSEL_LEAD_STEP_MS) * CAROUSEL_LEAD_STEP_MS))
+    : CAROUSEL_LEAD_DEFAULT_MS;
+}
 
 const carouselCues = () => Array.isArray(state.subtitleCarouselCues) ? state.subtitleCarouselCues : [];
 
@@ -1864,7 +1886,7 @@ const carouselStepMatch = (matches, from, direction) => {
 // delayed report (and decays slowly): the strip glides instead of jumping back on every report,
 // and it lags the picture by the shortest transport delay instead of the average one.
 const CAROUSEL_CLOCK_DRIFT_PER_MS = 0.02;
-const CAROUSEL_STRIP_LEAD_MS = 60;
+
 let carouselClockOffset = null;
 let carouselClockAt = 0;
 let carouselClockSpeed = 1;
@@ -1893,7 +1915,7 @@ const carouselVideoMs = () => {
     return reported;
   }
   if (carouselClockOffset === null) return reported;
-  const estimate = now * speed + carouselClockOffset + CAROUSEL_STRIP_LEAD_MS;
+  const estimate = now * speed + carouselClockOffset + carouselLeadMs;
   return Math.max(reported, Math.min(estimate, reported + 1500 * speed));
 };
 
@@ -2251,6 +2273,20 @@ syncCarouselStrip.addEventListener("click", event => {
   carouselIndex = Number(block.dataset.index) || 0;
   carouselLastKey = "";
   renderSyncCarousel();
+});
+const setCarouselLead = value => {
+  carouselLeadMs = Math.max(0, Math.min(CAROUSEL_LEAD_MAX_MS, value));
+  carouselStorageSet("nuvio.syncCarousel.lead", carouselLeadMs);
+  applyForkLabels();
+  renderSyncCarousel();
+};
+syncCarouselLeadDown.addEventListener("click", event => {
+  event.stopPropagation();
+  setCarouselLead(carouselLeadMs - CAROUSEL_LEAD_STEP_MS);
+});
+syncCarouselLeadUp.addEventListener("click", event => {
+  event.stopPropagation();
+  setCarouselLead(carouselLeadMs + CAROUSEL_LEAD_STEP_MS);
 });
 syncCarouselUndo.addEventListener("click", event => {
   event.stopPropagation();

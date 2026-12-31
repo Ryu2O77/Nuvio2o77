@@ -4475,3 +4475,21 @@ svg {
 .sync-carousel-hint {
   min-height: 2.7em;
 }
+
+.sync-carousel-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.sync-carousel-lead output {
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-carousel-lead .panel-button {
+  min-width: 28px;
+  padding-inline: 8px;
+}

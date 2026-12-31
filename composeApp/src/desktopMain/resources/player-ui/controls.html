@@ -479,6 +479,12 @@
             <button class="panel-button" id="syncCarouselNextMatch" type="button" aria-label="Next match">&darr;</button>
             <span class="sync-carousel-matches" id="syncCarouselMatches"></span>
             <button class="panel-button sync-carousel-live" id="syncCarouselLive" type="button" aria-pressed="false">Live</button>
+            <span class="sync-carousel-lead" id="syncCarouselLead">
+              <span id="syncCarouselLeadLabel">Timeline lead</span>
+              <button class="panel-button" id="syncCarouselLeadDown" type="button" aria-label="Less lead">&minus;</button>
+              <output id="syncCarouselLeadValue">50 ms</output>
+              <button class="panel-button" id="syncCarouselLeadUp" type="button" aria-label="More lead">+</button>
+            </span>
             <label class="sync-carousel-opacity">
               <span id="syncCarouselOpacityLabel">Opacity</span>
               <input id="syncCarouselOpacity" type="range" min="15" max="100" step="5" value="100" aria-label="Opacity">
