@@ -343,6 +343,8 @@ data class PlayerControlsState(
     val subtitleCarouselCues: List<PlayerControlSubtitleCarouselCue> = emptyList(),
     /** AutoSync's own delay under the manual one, so the carousel can show the delay really applied. */
     val subtitleBaseDelayMs: Int = 0,
+    /** Fork texts (carousel, clear-cache button) in the app language; the web UI falls back to English. */
+    val forkLabels: Map<String, String> = emptyMap(),
     val closeModalsToken: Long = 0L,
     val submitIntroContentKey: String = "",
     val submitIntroSuccessToken: Long = 0L,

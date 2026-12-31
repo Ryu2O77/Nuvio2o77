@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fork_carousel_open">Carrusel</string>
+    <string name="fork_carousel_title">Carrusel de sincronización</string>
+    <string name="fork_carousel_follow">Seguir el fotograma</string>
+    <string name="fork_carousel_close">Cerrar carrusel</string>
+    <string name="fork_carousel_search_placeholder">Buscar palabras...</string>
+    <string name="fork_carousel_search_label">Buscar palabras</string>
+    <string name="fork_carousel_prev_match">Coincidencia anterior</string>
+    <string name="fork_carousel_next_match">Coincidencia siguiente</string>
+    <string name="fork_carousel_live">En vivo</string>
+    <string name="fork_carousel_live_badge">EN VIVO</string>
+    <string name="fork_carousel_opacity">Opacidad</string>
+    <string name="fork_carousel_goto">Ir a esta línea</string>
+    <string name="fork_carousel_goto_hint">Saltar el video justo antes de esta línea</string>
+    <string name="fork_carousel_align">Alinear línea al fotograma</string>
+    <string name="fork_carousel_frame">Fotograma</string>
+    <string name="fork_carousel_delay">Retraso</string>
+    <string name="fork_carousel_auto">auto</string>
+    <string name="fork_carousel_line_starts">La línea empieza {0} después del fotograma</string>
+    <string name="fork_carousel_line_ended">La línea terminó {0} antes del fotograma</string>
+    <string name="fork_carousel_on_frame">En el fotograma ahora</string>
+    <string name="fork_carousel_hint_keys">Izquierda/Derecha: elegir línea · Enter: alinear (En vivo: se compensa el tiempo de reacción) · G: ir a la línea · Arriba/Abajo: ±0,1 s (Shift: ±0,01 s) · Rueda: recorrer líneas</string>
+    <string name="fork_carousel_hint_player">Teclas del reproductor activas: Izquierda/Derecha mueven el video y Espacio pausa o reanuda. Haz clic en el panel para volver a usar las teclas del carrusel.</string>
+    <string name="fork_playback_clear_cache">Borrar caché de streams y volver</string>
+    <string name="fork_playback_clear_cache_hint">Olvida los enlaces guardados y las listas de streams en caché, y vuelve atrás</string>
+    <string name="fork_playback_cache_cleared">Caché de streams borrada. Vuelve a elegir el video.</string>
+    <string name="fork_pick_subtitle_title">Seleccionar subtítulo (.ass / .srt / .vtt)</string>
+    <string name="fork_pick_font_title">Seleccionar fuente (.ttf / .otf)</string>
+    <string name="fork_local_file">Archivo local</string>
+    <string name="fork_subtitle_read_error">No se pudo leer el archivo de subtítulos</string>
+    <string name="fork_muxed_no_source">Este stream no tiene enlace para leer el archivo</string>
+    <string name="fork_muxed_debrid_unavailable">El debrid no entregó el enlace todavía (torrent no listo o sin caché)</string>
+    <string name="fork_muxed_unreadable">No se pudo leer el archivo (formato o servidor sin soporte)</string>
+</resources>

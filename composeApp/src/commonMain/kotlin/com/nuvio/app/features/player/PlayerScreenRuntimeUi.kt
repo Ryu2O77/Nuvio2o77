@@ -1,5 +1,33 @@
 package com.nuvio.app.features.player
 
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.fork_carousel_align
+import nuvio.composeapp.generated.resources.fork_carousel_auto
+import nuvio.composeapp.generated.resources.fork_carousel_close
+import nuvio.composeapp.generated.resources.fork_carousel_delay
+import nuvio.composeapp.generated.resources.fork_carousel_follow
+import nuvio.composeapp.generated.resources.fork_carousel_frame
+import nuvio.composeapp.generated.resources.fork_carousel_goto
+import nuvio.composeapp.generated.resources.fork_carousel_goto_hint
+import nuvio.composeapp.generated.resources.fork_carousel_hint_keys
+import nuvio.composeapp.generated.resources.fork_carousel_hint_player
+import nuvio.composeapp.generated.resources.fork_carousel_line_ended
+import nuvio.composeapp.generated.resources.fork_carousel_line_starts
+import nuvio.composeapp.generated.resources.fork_carousel_live
+import nuvio.composeapp.generated.resources.fork_carousel_live_badge
+import nuvio.composeapp.generated.resources.fork_carousel_next_match
+import nuvio.composeapp.generated.resources.fork_carousel_on_frame
+import nuvio.composeapp.generated.resources.fork_carousel_opacity
+import nuvio.composeapp.generated.resources.fork_carousel_open
+import nuvio.composeapp.generated.resources.fork_carousel_prev_match
+import nuvio.composeapp.generated.resources.fork_carousel_search_label
+import nuvio.composeapp.generated.resources.fork_carousel_search_placeholder
+import nuvio.composeapp.generated.resources.fork_carousel_title
+import nuvio.composeapp.generated.resources.fork_local_file
+import nuvio.composeapp.generated.resources.fork_playback_cache_cleared
+import nuvio.composeapp.generated.resources.fork_playback_clear_cache
+import nuvio.composeapp.generated.resources.fork_playback_clear_cache_hint
+import org.jetbrains.compose.resources.getString
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -539,6 +567,32 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         subtitleAutoSyncErrorMessage = subtitleAutoSyncState.errorMessage.orEmpty(),
         subtitleCarouselCues = playerControlCarouselCues,
         subtitleBaseDelayMs = activeSubtitleAutoSyncBaseDelayMs,
+        forkLabels = mapOf(
+            "carouselOpen" to stringResource(Res.string.fork_carousel_open),
+            "carouselTitle" to stringResource(Res.string.fork_carousel_title),
+            "carouselFollow" to stringResource(Res.string.fork_carousel_follow),
+            "carouselClose" to stringResource(Res.string.fork_carousel_close),
+            "carouselSearchPlaceholder" to stringResource(Res.string.fork_carousel_search_placeholder),
+            "carouselSearchLabel" to stringResource(Res.string.fork_carousel_search_label),
+            "carouselPrevMatch" to stringResource(Res.string.fork_carousel_prev_match),
+            "carouselNextMatch" to stringResource(Res.string.fork_carousel_next_match),
+            "carouselLive" to stringResource(Res.string.fork_carousel_live),
+            "carouselLiveBadge" to stringResource(Res.string.fork_carousel_live_badge),
+            "carouselOpacity" to stringResource(Res.string.fork_carousel_opacity),
+            "carouselGoto" to stringResource(Res.string.fork_carousel_goto),
+            "carouselGotoHint" to stringResource(Res.string.fork_carousel_goto_hint),
+            "carouselAlign" to stringResource(Res.string.fork_carousel_align),
+            "carouselFrame" to stringResource(Res.string.fork_carousel_frame),
+            "carouselDelay" to stringResource(Res.string.fork_carousel_delay),
+            "carouselAuto" to stringResource(Res.string.fork_carousel_auto),
+            "carouselLineStarts" to stringResource(Res.string.fork_carousel_line_starts),
+            "carouselLineEnded" to stringResource(Res.string.fork_carousel_line_ended),
+            "carouselOnFrame" to stringResource(Res.string.fork_carousel_on_frame),
+            "carouselHintKeys" to stringResource(Res.string.fork_carousel_hint_keys),
+            "carouselHintPlayer" to stringResource(Res.string.fork_carousel_hint_player),
+            "playbackClearCache" to stringResource(Res.string.fork_playback_clear_cache),
+            "playbackClearCacheHint" to stringResource(Res.string.fork_playback_clear_cache_hint),
+        ),
         closeModalsToken = playerControlsCloseModalsToken,
         submitIntroSuccessToken = playerControlsSubmitIntroSuccessToken,
         notificationMessage = playerNotificationMessage,
@@ -1305,12 +1359,14 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "subtitleLoadLocalFile" -> {
             val path = pickSubtitleFile() ?: return true
             playerControlsLog.d { "subtitleLoadLocalFile ${playerControlLogContext()}" }
-            val localSubtitle = localSubtitleFor(path)
-            localSubtitles = localSubtitles.filterNot { it.id == localSubtitle.id } + localSubtitle
-            selectedAddonSubtitleId = localSubtitle.id
-            selectedSubtitleIndex = -1
-            useCustomSubtitles = true
-            playerController?.setSubtitleUri(path)
+            scope.launch {
+                val localSubtitle = localSubtitleFor(path, addonName = getString(Res.string.fork_local_file))
+                localSubtitles = localSubtitles.filterNot { it.id == localSubtitle.id } + localSubtitle
+                selectedAddonSubtitleId = localSubtitle.id
+                selectedSubtitleIndex = -1
+                useCustomSubtitles = true
+                playerController?.setSubtitleUri(path)
+            }
         }
         "subtitleVisibility" -> playerController?.setSubtitleVisible(value != 0.0)
         "subtitleDelayDelta" -> setSubtitleDelay((subtitleDelayMs + value.toInt()).coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS))
@@ -1323,7 +1379,9 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "subtitleCarouselClose" -> closeSubtitleSyncCarousel()
         "playbackClearCache" -> {
             clearStreamCachesAfterFailure()
-            NuvioToastController.show("Cache de streams borrada. Vuelve a elegir el video.")
+            scope.launch {
+                NuvioToastController.show(getString(Res.string.fork_playback_cache_cleared))
+            }
             requestBack()
         }
         "subtitleCarouselSeek" -> seekSubtitleSyncCarousel(value.toLong())

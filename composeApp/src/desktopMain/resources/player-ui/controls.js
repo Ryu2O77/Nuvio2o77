@@ -1701,6 +1701,33 @@ const renderAutoSyncCues = () => {
 // Pick the subtitle line that belongs to a frame and align it. Paused mode works on a still
 // frame; Live mode keeps playing and the carousel follows the playhead in real time.
 // Lines arrive once as [startMs, endMs, text]; the position and delay come from the live state.
+// Fork texts come from the app language (state.forkLabels); the English text is the fallback.
+const T = (key, fallback) => (state.forkLabels && state.forkLabels[key]) || fallback;
+const forkFormat = (template, value) => String(template).replace("{0}", value);
+const syncCarouselOpacityLabel = document.getElementById("syncCarouselOpacityLabel");
+const playbackErrorClearCacheLabel = playbackErrorClearCache.querySelector("span");
+const applyForkLabels = () => {
+  setTextContent(autoSyncCarousel, T("carouselOpen", "Carousel"));
+  setTextContent(syncCarouselTitle, T("carouselTitle", "Sync carousel"));
+  setTextContent(syncCarouselFollow, T("carouselFollow", "Follow frame"));
+  setTextContent(syncCarouselClose, T("carouselClose", "Close carousel"));
+  setTextContent(syncCarouselLive, T("carouselLive", "Live"));
+  setTextContent(syncCarouselOpacityLabel, T("carouselOpacity", "Opacity"));
+  setTextContent(syncCarouselGoto, T("carouselGoto", "Go to this line"));
+  setTextContent(syncCarouselAlign, T("carouselAlign", "Align line to frame"));
+  syncCarouselGoto.title = T("carouselGotoHint", "Jump the video to just before this line");
+  syncCarouselSearch.placeholder = T("carouselSearchPlaceholder", "Search words...");
+  syncCarouselSearch.setAttribute("aria-label", T("carouselSearchLabel", "Search words"));
+  syncCarouselPrevMatch.setAttribute("aria-label", T("carouselPrevMatch", "Previous match"));
+  syncCarouselNextMatch.setAttribute("aria-label", T("carouselNextMatch", "Next match"));
+  syncCarouselOpacity.setAttribute("aria-label", T("carouselOpacity", "Opacity"));
+  syncCarouselModal.setAttribute("aria-label", T("carouselTitle", "Sync carousel"));
+  setTextContent(syncCarouselHint, carouselKeysActive
+    ? T("carouselHintKeys", CAROUSEL_HINT_KEYS_EN)
+    : T("carouselHintPlayer", CAROUSEL_HINT_PLAYER_EN));
+  setTextContent(playbackErrorClearCacheLabel, T("playbackClearCache", "Clear stream cache and go back"));
+  playbackErrorClearCache.title = T("playbackClearCacheHint", "Forget saved links and cached stream lists, then go back");
+};
 const SUBTITLE_DELAY_LIMIT_MS = 600000;
 const CAROUSEL_STRIP_HALF_WINDOW_MS = 8000;
 const CAROUSEL_FINE_STEPS = [-1000, -100, -10, 10, 100, 1000];
@@ -1784,9 +1811,9 @@ const formatCarouselGap = ms => `${(Math.abs(ms) / 1000).toFixed(2)}s`;
 const carouselVerdict = (cue, videoMs, delayMs) => {
   const start = cue[0] + delayMs;
   const end = cue[1] + delayMs;
-  if (videoMs < start) return { onFrame: false, text: `Line starts ${formatCarouselGap(start - videoMs)} after the frame` };
-  if (videoMs > end) return { onFrame: false, text: `Line ended ${formatCarouselGap(videoMs - end)} before the frame` };
-  return { onFrame: true, text: "On frame now" };
+  if (videoMs < start) return { onFrame: false, text: forkFormat(T("carouselLineStarts", "Line starts {0} after the frame"), formatCarouselGap(start - videoMs)) };
+  if (videoMs > end) return { onFrame: false, text: forkFormat(T("carouselLineEnded", "Line ended {0} before the frame"), formatCarouselGap(videoMs - end)) };
+  return { onFrame: true, text: T("carouselOnFrame", "On frame now") };
 };
 
 // Lower-case, accent-free text so "cafe" finds "Café".
@@ -1975,9 +2002,9 @@ const renderCarouselStripContext = (cues, videoMs, delayMs) => {
 // The cheap part, run on every live tick: delay label, verdict and the sliding strip.
 const renderSyncCarouselLive = (cues, videoMs, delayMs, baseDelayMs) => {
   const cue = cues[carouselIndex];
-  syncCarouselDelay.textContent = `Frame ${formatCarouselTime(videoMs)} \u00b7 Delay ${formatDelay(state.subtitleDelayMs)}` +
-    (baseDelayMs !== 0 ? ` (+ auto ${formatDelay(baseDelayMs)})` : "") +
-    (carouselLive ? " \u00b7 LIVE" : "");
+  syncCarouselDelay.textContent = `${T("carouselFrame", "Frame")} ${formatCarouselTime(videoMs)} \u00b7 ${T("carouselDelay", "Delay")} ${formatDelay(state.subtitleDelayMs)}` +
+    (baseDelayMs !== 0 ? ` (+ ${T("carouselAuto", "auto")} ${formatDelay(baseDelayMs)})` : "") +
+    (carouselLive ? ` \u00b7 ${T("carouselLiveBadge", "LIVE")}` : "");
   const verdict = carouselVerdict(cue, videoMs, delayMs);
   syncCarouselVerdict.textContent = verdict.text;
   syncCarouselVerdict.classList.toggle("is-on-frame", verdict.onFrame);
@@ -1991,16 +2018,13 @@ const renderSyncCarouselLive = (cues, videoMs, delayMs, baseDelayMs) => {
   syncCarouselSpan.style.width = `${Math.max(right - left, left === right ? 0 : 0.6)}%`;
   let alignMs = videoMs;
   if (carouselLive && state.isPlaying) alignMs -= CAROUSEL_LIVE_REACTION_MS;
-  syncCarouselAlign.title = `Delay ${formatDelay(state.subtitleDelayMs)} -> ${formatDelay(carouselAlignDelayMs(cue, Math.max(0, alignMs), baseDelayMs))}`;
+  syncCarouselAlign.title = `${T("carouselDelay", "Delay")} ${formatDelay(state.subtitleDelayMs)} -> ${formatDelay(carouselAlignDelayMs(cue, Math.max(0, alignMs), baseDelayMs))}`;
 };
 
 const renderSyncCarousel = () => {
   buildCarouselFineButtons();
   syncCarouselControls();
-  syncCarouselTitle.textContent = state.syncCarouselLabel || "Sync carousel";
-  syncCarouselFollow.textContent = state.followFrameLabel || "Follow frame";
-  syncCarouselClose.textContent = "Close carousel";
-  syncCarouselAlign.textContent = state.alignLineLabel || "Align line to frame";
+  applyForkLabels();
   const cues = carouselCues();
   const delayMs = carouselAppliedDelayMs();
   const videoMs = carouselVideoMs();
@@ -2008,7 +2032,7 @@ const renderSyncCarousel = () => {
 
   if (cues.length === 0) {
     carouselLastKey = "";
-    syncCarouselDelay.textContent = `Frame ${formatCarouselTime(videoMs)}`;
+    syncCarouselDelay.textContent = `${T("carouselFrame", "Frame")} ${formatCarouselTime(videoMs)}`;
     syncCarouselStatus.textContent = state.subtitleAutoSyncIsLoading
       ? (state.loadingSubtitleLinesLabel || "Loading subtitle lines...")
       : (state.subtitleAutoSyncErrorMessage ||
@@ -2128,13 +2152,13 @@ const setCarouselLive = live => {
 };
 
 let carouselKeysActive = true;
-const CAROUSEL_HINT_KEYS = "Left/Right: pick line \u00b7 Enter: align (Live: reaction time is compensated) \u00b7 G: go to line \u00b7 Up/Down: \u00b10.1s (Shift: \u00b10.01s) \u00b7 Wheel: scroll lines";
-const CAROUSEL_HINT_PLAYER = "Player keys active: Left/Right seek the video, Space plays/pauses. Click the panel to use the carousel keys again.";
+const CAROUSEL_HINT_KEYS_EN = "Left/Right: pick line \u00b7 Enter: align (Live: reaction time is compensated) \u00b7 G: go to line \u00b7 Up/Down: \u00b10.1s (Shift: \u00b10.01s) \u00b7 Wheel: scroll lines";
+const CAROUSEL_HINT_PLAYER_EN = "Player keys active: Left/Right seek the video, Space plays/pauses. Click the panel to use the carousel keys again.";
 const setCarouselKeys = active => {
   if (carouselKeysActive === active) return;
   carouselKeysActive = active;
   syncCarouselModal.classList.toggle("keys-released", !active);
-  syncCarouselHint.textContent = active ? CAROUSEL_HINT_KEYS : CAROUSEL_HINT_PLAYER;
+  applyForkLabels();
   if (!active && document.activeElement && document.activeElement !== document.body) {
     document.activeElement.blur();
     focusShortcutRoot();
@@ -3614,6 +3638,7 @@ const renderSubtitleOverlay = () => {
 };
 
 const renderChrome = () => {
+  applyForkLabels();
   const durationMs = Math.max(0, Number(state.durationMs) || 0);
   const positionMs = isScrubbing ? scrubPositionMs : Math.max(0, Number(state.positionMs) || 0);
   const bufferedPositionMs = Math.max(0, Number(state.bufferedPositionMs) || 0);

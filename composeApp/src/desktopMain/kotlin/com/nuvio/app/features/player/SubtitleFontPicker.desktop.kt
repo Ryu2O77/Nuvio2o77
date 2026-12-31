@@ -1,8 +1,12 @@
 package com.nuvio.app.features.player
 
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.fork_pick_font_title
+import org.jetbrains.compose.resources.getString
 import com.nuvio.app.core.storage.DesktopStorage
 import java.awt.Font
 import java.awt.FileDialog
+import kotlinx.coroutines.runBlocking
 import java.awt.Frame
 import java.io.File
 import java.nio.file.Files
@@ -18,7 +22,7 @@ actual fun pickSubtitleFontFile(): PickedSubtitleFont? {
 }
 
 private fun pickOnAwtThread(): PickedSubtitleFont? {
-    val dialog = FileDialog(null as Frame?, "Seleccionar fuente (.ttf / .otf)", FileDialog.LOAD)
+    val dialog = FileDialog(null as Frame?, runBlocking { getString(Res.string.fork_pick_font_title) }, FileDialog.LOAD)
     dialog.isVisible = true
     val fileName = dialog.file ?: return null
     val source = File(dialog.directory, fileName)

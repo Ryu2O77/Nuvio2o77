@@ -21,14 +21,14 @@ internal fun guessLocalSubtitleLanguage(fileName: String): String {
 }
 
 /** Convierte un archivo local en una entrada de la lista de subtítulos para que aparezca marcada como externa. */
-internal fun localSubtitleFor(path: String): AddonSubtitle {
+internal fun localSubtitleFor(path: String, addonName: String): AddonSubtitle {
     val name = path.substringAfterLast('\\').substringAfterLast('/')
     return AddonSubtitle(
         id = "local:$path",
         url = path,
         language = guessLocalSubtitleLanguage(name),
         display = "$name (External)",
-        addonName = "Archivo local",
+        addonName = addonName,
         isSelected = true,
     )
 }

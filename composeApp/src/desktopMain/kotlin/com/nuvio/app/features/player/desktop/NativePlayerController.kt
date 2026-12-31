@@ -2159,6 +2159,8 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         append(',')
         appendJsonField("subtitleBaseDelayMs", subtitleBaseDelayMs)
         append(',')
+        appendJsonMapField("forkLabels", forkLabels)
+        append(',')
         appendJsonField("subtitleStyle", subtitleStyle)
         append(',')
         appendJsonField("subtitleOverlayText", subtitleOverlayText)
@@ -2247,6 +2249,15 @@ private fun PlayerControlsState.nativeControlsStructureKey(): PlayerControlsStat
 private fun StringBuilder.appendJsonField(name: String, value: String) {
     append('"').append(name).append("\":")
     append(value.toJsonString())
+}
+
+private fun StringBuilder.appendJsonMapField(name: String, value: Map<String, String>) {
+    append('"').append(name).append("\":{")
+    value.entries.forEachIndexed { index, entry ->
+        if (index > 0) append(',')
+        append(entry.key.toJsonString()).append(':').append(entry.value.toJsonString())
+    }
+    append('}')
 }
 
 private fun StringBuilder.appendJsonField(name: String, value: Boolean) {

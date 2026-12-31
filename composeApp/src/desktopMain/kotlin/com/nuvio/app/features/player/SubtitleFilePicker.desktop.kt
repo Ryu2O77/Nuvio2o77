@@ -1,6 +1,10 @@
 package com.nuvio.app.features.player
 
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.fork_pick_subtitle_title
+import org.jetbrains.compose.resources.getString
 import java.awt.FileDialog
+import kotlinx.coroutines.runBlocking
 import java.awt.Frame
 import java.io.File
 import javax.swing.SwingUtilities
@@ -16,7 +20,7 @@ actual fun pickSubtitleFile(): String? {
 }
 
 private fun pickSubtitleOnAwtThread(): String? {
-    val dialog = FileDialog(null as Frame?, "Seleccionar subtítulo (.ass / .srt / .vtt)", FileDialog.LOAD)
+    val dialog = FileDialog(null as Frame?, runBlocking { getString(Res.string.fork_pick_subtitle_title) }, FileDialog.LOAD)
     dialog.isVisible = true
     val fileName = dialog.file ?: return null
     val file = File(dialog.directory, fileName)

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fork_carousel_open">Carousel</string>
+    <string name="fork_carousel_title">Sync carousel</string>
+    <string name="fork_carousel_follow">Follow frame</string>
+    <string name="fork_carousel_close">Close carousel</string>
+    <string name="fork_carousel_search_placeholder">Search words...</string>
+    <string name="fork_carousel_search_label">Search words</string>
+    <string name="fork_carousel_prev_match">Previous match</string>
+    <string name="fork_carousel_next_match">Next match</string>
+    <string name="fork_carousel_live">Live</string>
+    <string name="fork_carousel_live_badge">LIVE</string>
+    <string name="fork_carousel_opacity">Opacity</string>
+    <string name="fork_carousel_goto">Go to this line</string>
+    <string name="fork_carousel_goto_hint">Jump the video to just before this line</string>
+    <string name="fork_carousel_align">Align line to frame</string>
+    <string name="fork_carousel_frame">Frame</string>
+    <string name="fork_carousel_delay">Delay</string>
+    <string name="fork_carousel_auto">auto</string>
+    <string name="fork_carousel_line_starts">Line starts {0} after the frame</string>
+    <string name="fork_carousel_line_ended">Line ended {0} before the frame</string>
+    <string name="fork_carousel_on_frame">On frame now</string>
+    <string name="fork_carousel_hint_keys">Left/Right: pick line · Enter: align (Live: reaction time is compensated) · G: go to line · Up/Down: ±0.1s (Shift: ±0.01s) · Wheel: scroll lines</string>
+    <string name="fork_carousel_hint_player">Player keys active: Left/Right seek the video, Space plays/pauses. Click the panel to use the carousel keys again.</string>
+    <string name="fork_playback_clear_cache">Clear stream cache and go back</string>
+    <string name="fork_playback_clear_cache_hint">Forget saved links and cached stream lists, then go back</string>
+    <string name="fork_playback_cache_cleared">Stream cache cleared. Pick the video again.</string>
+    <string name="fork_pick_subtitle_title">Select subtitle (.ass / .srt / .vtt)</string>
+    <string name="fork_pick_font_title">Select font (.ttf / .otf)</string>
+    <string name="fork_local_file">Local file</string>
+    <string name="fork_subtitle_read_error">Could not read the subtitle file</string>
+    <string name="fork_muxed_no_source">This stream has no link to read the file</string>
+    <string name="fork_muxed_debrid_unavailable">The debrid service has not delivered the link yet (torrent not ready or not cached)</string>
+    <string name="fork_muxed_unreadable">Could not read the file (unsupported format or server)</string>
+</resources>

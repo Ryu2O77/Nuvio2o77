@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import nuvio.composeapp.generated.resources.fork_subtitle_read_error
 import com.nuvio.app.core.i18n.localizedNoSubtitleLinesFound
 import com.nuvio.app.core.i18n.localizedSubtitleLinesLoadError
 import com.nuvio.app.core.ui.NuvioToastController
@@ -113,7 +114,7 @@ internal fun PlayerScreenRuntime.loadSubtitleAutoSyncCues(force: Boolean = false
         val result = runCatching {
             val body = if (isLocalFile) {
                 // Archivo local (.ass/.srt cargado a mano): se lee del disco, no por HTTP.
-                val bytes = readLocalSubtitleBytes(subtitle.url) ?: error("no se pudo leer el archivo de subtítulos")
+                val bytes = readLocalSubtitleBytes(subtitle.url) ?: error(getString(Res.string.fork_subtitle_read_error))
                 SubtitleCharsetDetector.decode(bytes, languageHint = subtitle.language)
             } else {
                 AutomaticSubtitleSync.downloadSubtitleBody(

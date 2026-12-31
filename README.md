@@ -115,6 +115,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
 - **Nuvio2o77** settings category grouping all fork options, including the opt-in embedded-subtitle extractor and its FFmpeg setup guide.
 - **Copper logo by default:** app icon and in-app wordmark use the copper palette so the fork is easy to tell apart; the purple *Original* icon stays available in Settings → Appearance.
 - Window title set to **Nuvio2o77**.
+- Fork texts (sync carousel, clear-cache button, file dialogs) follow the **app language**: English and Spanish are included, other languages fall back to English.
 - Own Windows installer identity: installs to `C:\Program Files\Nuvio2o77` and can coexist with upstream Nuvio.
 - Desktop updates come from this fork's GitHub releases, not upstream.
 - The About page shows the fork version and the upstream base version.

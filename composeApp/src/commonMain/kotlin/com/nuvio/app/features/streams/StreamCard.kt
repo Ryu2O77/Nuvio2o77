@@ -1,5 +1,10 @@
 package com.nuvio.app.features.streams
 
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.fork_muxed_debrid_unavailable
+import nuvio.composeapp.generated.resources.fork_muxed_no_source
+import nuvio.composeapp.generated.resources.fork_muxed_unreadable
+import org.jetbrains.compose.resources.getString
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -373,11 +378,10 @@ private fun MuxedSubtitleProbeButton(
     }
 }
 
-private fun muxedSubtitleFailureText(reason: MuxedSubtitleFailure): String = when (reason) {
-    MuxedSubtitleFailure.NoSource -> "Este stream no tiene enlace para leer el archivo"
-    MuxedSubtitleFailure.DebridUnavailable ->
-        "El debrid no entregó el enlace todavía (torrent no listo o sin cache)"
-    MuxedSubtitleFailure.Unreadable -> "No se pudo leer el archivo (formato o servidor sin soporte)"
+private suspend fun muxedSubtitleFailureText(reason: MuxedSubtitleFailure): String = when (reason) {
+    MuxedSubtitleFailure.NoSource -> getString(Res.string.fork_muxed_no_source)
+    MuxedSubtitleFailure.DebridUnavailable -> getString(Res.string.fork_muxed_debrid_unavailable)
+    MuxedSubtitleFailure.Unreadable -> getString(Res.string.fork_muxed_unreadable)
 }
 
 @Composable
