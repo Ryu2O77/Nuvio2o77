@@ -4225,11 +4225,14 @@ svg {
   display: none;
 }
 
+/* The card row has a fixed height so the panel never resizes while lines change: the selected
+   card fills the row (its text is clamped to 4 lines) and the side cards stay centred. */
 .sync-carousel-track {
   display: grid;
   grid-template-columns: 1fr 1.1fr 2.2fr 1.1fr 1fr;
   gap: 8px;
-  align-items: stretch;
+  align-items: center;
+  height: 144px;
 }
 
 .sync-card {
@@ -4258,6 +4261,9 @@ svg {
 }
 
 .sync-card.is-center {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
   opacity: 1;
   padding: 12px 14px;
   border-color: var(--theme-accent);
@@ -4463,4 +4469,9 @@ svg {
 .sync-carousel-modal.keys-released .sync-carousel-panel {
   box-shadow: none;
   opacity: .92;
+}
+
+/* Both hint variants (carousel keys / player keys) take the same room. */
+.sync-carousel-hint {
+  min-height: 2.7em;
 }
