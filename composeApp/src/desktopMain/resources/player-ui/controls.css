@@ -4370,19 +4370,36 @@ svg {
 
 .sync-carousel-actions {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sync-carousel-fine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sync-carousel-secondary {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.sync-carousel-fine {
+.sync-carousel-group {
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
 }
 
 .sync-carousel-align {
+  margin-inline: 8px;
+  padding-inline: 20px;
+  font-weight: 700;
   background: var(--theme-accent);
   color: var(--theme-on-accent);
 }

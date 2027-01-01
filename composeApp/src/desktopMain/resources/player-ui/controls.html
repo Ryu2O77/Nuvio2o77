@@ -499,11 +499,16 @@
           </div>
           <div class="sync-carousel-verdict" id="syncCarouselVerdict"></div>
           <div class="sync-carousel-actions">
-            <div class="sync-carousel-fine" id="syncCarouselFine"></div>
-            <button class="panel-button" id="syncCarouselUndo" type="button">Undo</button>
-            <button class="panel-button" id="syncCarouselReset" type="button">Reset to 0</button>
-            <button class="panel-button" id="syncCarouselGoto" type="button" title="Jump the video to just before this line">Go to this line</button>
-            <button class="panel-button sync-carousel-align" id="syncCarouselAlign" type="button">Align line to frame</button>
+            <div class="sync-carousel-fine" id="syncCarouselFine">
+              <button class="panel-button sync-carousel-align" id="syncCarouselAlign" type="button">Align line to frame</button>
+            </div>
+            <div class="sync-carousel-secondary">
+              <div class="sync-carousel-group">
+                <button class="panel-button" id="syncCarouselUndo" type="button">Undo</button>
+                <button class="panel-button" id="syncCarouselReset" type="button">Reset to 0</button>
+              </div>
+              <button class="panel-button" id="syncCarouselGoto" type="button" title="Jump the video to just before this line">Go to this line</button>
+            </div>
           </div>
           <div class="sync-carousel-hint" id="syncCarouselHint">Left/Right: pick line &middot; Enter: align (Live: reaction time is compensated) &middot; G: go to line &middot; Up/Down: &plusmn;0.1s (Shift: &plusmn;0.01s) &middot; Wheel: scroll lines</div>
         </div>

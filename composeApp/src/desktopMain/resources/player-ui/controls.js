@@ -1960,8 +1960,11 @@ const gotoCarouselLine = () => {
 
 const nudgeCarouselDelay = deltaMs => send("subtitleDelayDelta", deltaMs);
 
+// Row layout: -1s -100ms -10ms [Align line to frame] +10ms +100ms +1s. The Align button is
+// already in the row (see the HTML); the negative steps go before it and the positive ones after.
 const buildCarouselFineButtons = () => {
-  if (syncCarouselFine.childElementCount > 0) return;
+  if (syncCarouselFine.dataset.built === "1") return;
+  syncCarouselFine.dataset.built = "1";
   CAROUSEL_FINE_STEPS.forEach(step => {
     const button = document.createElement("button");
     button.type = "button";
@@ -1972,7 +1975,8 @@ const buildCarouselFineButtons = () => {
       event.stopPropagation();
       nudgeCarouselDelay(step);
     });
-    syncCarouselFine.appendChild(button);
+    if (step < 0) syncCarouselFine.insertBefore(button, syncCarouselAlign);
+    else syncCarouselFine.appendChild(button);
   });
 };
 
