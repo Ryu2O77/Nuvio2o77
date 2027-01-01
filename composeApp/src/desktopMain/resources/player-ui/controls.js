@@ -1722,8 +1722,8 @@ const applyForkLabels = () => {
   setTextContent(syncCarouselOpacityLabel, T("carouselOpacity", "Opacity"));
   setTextContent(syncCarouselGoto, T("carouselGoto", "Go to this line"));
   setTextContent(syncCarouselAlign, T("carouselAlign", "Align line to frame"));
-  setTextContent(syncCarouselUndo, T("carouselUndo", "Undo"));
-  setTextContent(syncCarouselReset, T("carouselReset", "Reset to 0"));
+  syncCarouselUndo.setAttribute("aria-label", T("carouselUndo", "Undo"));
+  setTextContent(syncCarouselReset, T("carouselReset", "Reset"));
   syncCarouselUndo.title = T("carouselUndoHint", "Go back to the previous subtitle delay");
   setTextContent(syncCarouselLeadLabel, T("carouselLead", "Timeline lead"));
   setTextContent(syncCarouselLeadValue, `${carouselLeadMs} ms`);

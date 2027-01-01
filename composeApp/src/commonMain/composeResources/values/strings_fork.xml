@@ -34,7 +34,7 @@
     <string name="fork_muxed_unreadable">Could not read the file (unsupported format or server)</string>
     <string name="fork_carousel_undo">Undo</string>
     <string name="fork_carousel_undo_hint">Go back to the previous subtitle delay</string>
-    <string name="fork_carousel_reset">Reset to 0</string>
+    <string name="fork_carousel_reset">Reset</string>
     <string name="fork_carousel_reset_hint">Set the subtitle delay back to 0</string>
     <string name="fork_carousel_lead">Timeline lead</string>
     <string name="fork_carousel_lead_hint">If the strip reaches a line after its subtitle appears (heavy videos), raise it. If it is early, lower it.</string>

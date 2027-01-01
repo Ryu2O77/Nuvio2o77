@@ -86,7 +86,7 @@ Everything listed below exists only in Nuvio2o77 and is not part of upstream Nuv
   - **Live mode:** the video keeps playing and the cards follow the playhead in real time (your reaction time is compensated when aligning).
   - **Word search:** find a line by a word you hear, accent- and case-insensitive; matches are highlighted and **Enter / Shift+Enter** jump between them.
   - **Timeline strip** with the neighbouring lines around the playhead (click a block to select that line).
-  - **Undo** and **Reset to 0** buttons inside the carousel, which also keeps a smooth playhead clock so the strip glides instead of jumping.
+  - **Undo** (icon) and **Reset** buttons inside the carousel, which also keeps a smooth playhead clock so the strip glides instead of jumping.
   - **Go to this line** (or **G**) jumps the video to just before the line so you can check it by ear.
   - **Opacity slider** to see the video behind the panel.
   - Click **outside** the panel to give the keys back to the player: ←/→ seek the video and Space plays/pauses while the carousel stays open. Click the panel to use the carousel keys again.

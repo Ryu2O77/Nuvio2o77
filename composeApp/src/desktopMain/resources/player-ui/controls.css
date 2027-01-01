@@ -4396,6 +4396,18 @@ svg {
   gap: 6px;
 }
 
+.sync-carousel-undo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 12px;
+}
+
+.sync-carousel-undo svg {
+  width: 18px;
+  height: 18px;
+}
+
 .sync-carousel-align {
   margin-inline: 8px;
   padding-inline: 20px;
