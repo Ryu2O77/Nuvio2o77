@@ -1886,6 +1886,10 @@ const carouselStepMatch = (matches, from, direction) => {
 // delayed report (and decays slowly): the strip glides instead of jumping back on every report,
 // and it lags the picture by the shortest transport delay instead of the average one.
 const CAROUSEL_CLOCK_DRIFT_PER_MS = 0.02;
+// Guard against extrapolating past a stalled position report. The configured lead is added on
+// top of it: capping the estimate at reported + 1500 alone froze the strip once the lead (plus
+// report latency) crossed that limit, and it then jumped forward with every new report.
+const CAROUSEL_CLOCK_MAX_EXTRAPOLATION_MS = 1500;
 
 let carouselClockOffset = null;
 let carouselClockAt = 0;
@@ -1916,7 +1920,8 @@ const carouselVideoMs = () => {
   }
   if (carouselClockOffset === null) return reported;
   const estimate = now * speed + carouselClockOffset + carouselLeadMs;
-  return Math.max(reported, Math.min(estimate, reported + 1500 * speed));
+  const maxAhead = CAROUSEL_CLOCK_MAX_EXTRAPOLATION_MS * speed + carouselLeadMs;
+  return Math.max(reported, Math.min(estimate, reported + maxAhead));
 };
 
 const moveCarousel = steps => {
